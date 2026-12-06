@@ -16,6 +16,7 @@ signal announcement(text: String)
 signal inventory_changed
 signal effect_changed(effect: StringName, active: bool)
 signal spell_learned(spell: StringName)
+signal drunk_changed(level: int)
 
 var goblins_bonked := 0
 var flags: Dictionary = {}
@@ -29,6 +30,9 @@ var potions: Dictionary = {} # id -> count
 var spells: Array[StringName] = [&"fireball"]
 ## Potion effects running right now: id -> seconds left.
 var effects: Dictionary = {}
+## How drunk you are from Witch's Brew. Each brew adds 1, each water takes 1 off.
+const MAX_DRUNK := 6
+var drunk := 0
 
 
 func _ready() -> void:
@@ -92,6 +96,20 @@ func drink_potion(id: StringName) -> bool:
 	potions[id] -= 1
 	inventory_changed.emit()
 	var info: Dictionary = Items.POTIONS[id]
+	if id == &"witches_brew":
+		drunk = mini(drunk + 1, MAX_DRUNK)
+		drunk_changed.emit(drunk)
+		announce(["ooh that's strong", "the ground is moving. is the ground moving?", "ok one more can't hurt",
+			"i can see sounds", "WHO PUT THE MOUNTAIN THERE", "i love you guys"][drunk - 1])
+		return true
+	if id == &"water":
+		if drunk <= 0:
+			announce("refreshing. you were already sober tho")
+		else:
+			drunk -= 1
+			drunk_changed.emit(drunk)
+			announce("feeling a bit better..." if drunk > 0 else "sober again. what happened last night")
+		return true
 	if id == &"arcane_bolt":
 		if not spells.has(&"arcane_bolt"):
 			spells.append(&"arcane_bolt")
@@ -103,6 +121,11 @@ func drink_potion(id: StringName) -> bool:
 		effects[id] = info["duration"]
 		effect_changed.emit(id, true)
 	return true
+
+
+func add_potion(id: StringName, amount := 1) -> void:
+	potions[id] = potions.get(id, 0) + amount
+	inventory_changed.emit()
 
 
 func has_effect(id: StringName) -> bool:
@@ -153,6 +176,8 @@ func _setup_controls() -> void:
 	_add_key_action("drink_weed", KEY_4)
 	_add_key_action("drink_arcane_bolt", KEY_5)
 	_add_key_action("drink_moon_hop", KEY_6)
+	_add_key_action("drink_witches_brew", KEY_7)
+	_add_key_action("drink_water", KEY_8)
 
 
 func _add_key_action(action: StringName, key: Key) -> void:

@@ -17,6 +17,8 @@ const GoblinScript := preload("res://scenes/enemies/goblin.gd")
 func _ready() -> void:
 	for goblin in goblins.get_children():
 		goblin.died.connect(_on_goblin_died)
+	# rare witches on brooms that drop Witch's Brew
+	add_child(preload("res://scenes/enemies/witch_spawner.gd").new())
 
 
 func _on_goblin_died(_goblin: Node3D) -> void:
