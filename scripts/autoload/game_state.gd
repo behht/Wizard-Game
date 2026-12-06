@@ -13,14 +13,100 @@ signal flag_changed(flag: StringName, value: bool)
 signal upgrade_changed(upgrade: StringName, value: int)
 ## Anything can call GameState.announce("text") to pop a message on screen.
 signal announcement(text: String)
+signal inventory_changed
+signal effect_changed(effect: StringName, active: bool)
+signal spell_learned(spell: StringName)
 
 var goblins_bonked := 0
 var flags: Dictionary = {}
 var upgrades: Dictionary = {}
 
+# Inventory
+const MAX_BOTTLES := 20
+var bottles := 0
+var ingredients: Dictionary = {} # id -> count
+var potions: Dictionary = {} # id -> count
+var spells: Array[StringName] = [&"fireball"]
+## Potion effects running right now: id -> seconds left.
+var effects: Dictionary = {}
+
 
 func _ready() -> void:
 	_setup_controls()
+
+
+func _process(delta: float) -> void:
+	for effect in effects.keys():
+		effects[effect] -= delta
+		if effects[effect] <= 0.0:
+			effects.erase(effect)
+			effect_changed.emit(effect, false)
+
+
+# ------------------------------------------------------------- inventory ----
+
+func add_ingredient(id: StringName, amount := 1) -> void:
+	ingredients[id] = ingredients.get(id, 0) + amount
+	inventory_changed.emit()
+
+
+func refill_bottles() -> int:
+	var added := MAX_BOTTLES - bottles
+	bottles = MAX_BOTTLES
+	inventory_changed.emit()
+	return added
+
+
+func use_bottle() -> bool:
+	if bottles <= 0:
+		return false
+	bottles -= 1
+	inventory_changed.emit()
+	return true
+
+
+func can_brew(recipe: Dictionary) -> bool:
+	if bottles <= 0:
+		return false
+	for id in recipe["ingredients"]:
+		if ingredients.get(id, 0) <= 0:
+			return false
+	return true
+
+
+func brew(recipe: Dictionary) -> bool:
+	if not can_brew(recipe):
+		return false
+	bottles -= 1
+	for id in recipe["ingredients"]:
+		ingredients[id] -= 1
+	var potion: StringName = recipe["potion"]
+	potions[potion] = potions.get(potion, 0) + 1
+	inventory_changed.emit()
+	return true
+
+
+func drink_potion(id: StringName) -> bool:
+	if potions.get(id, 0) <= 0:
+		return false
+	potions[id] -= 1
+	inventory_changed.emit()
+	var info: Dictionary = Items.POTIONS[id]
+	if id == &"arcane_bolt":
+		if not spells.has(&"arcane_bolt"):
+			spells.append(&"arcane_bolt")
+			spell_learned.emit(&"arcane_bolt")
+			announce("you learned ARCANE BOLT. press 2, hold click, let it rip")
+		else:
+			announce("you already know Arcane Bolt. tasted good tho")
+	else:
+		effects[id] = info["duration"]
+		effect_changed.emit(id, true)
+	return true
+
+
+func has_effect(id: StringName) -> bool:
+	return effects.has(id)
 
 
 func bonk_goblin() -> void:
@@ -60,6 +146,13 @@ func _setup_controls() -> void:
 	_add_key_action("jump", KEY_SPACE)
 	_add_key_action("sprint", KEY_SHIFT)
 	_add_mouse_action("cast", MOUSE_BUTTON_LEFT)
+	_add_mouse_action("throw_bottle", MOUSE_BUTTON_RIGHT)
+	_add_key_action("interact", KEY_E)
+	_add_key_action("spell_1", KEY_1)
+	_add_key_action("spell_2", KEY_2)
+	_add_key_action("drink_weed", KEY_4)
+	_add_key_action("drink_arcane_bolt", KEY_5)
+	_add_key_action("drink_moon_hop", KEY_6)
 
 
 func _add_key_action(action: StringName, key: Key) -> void:

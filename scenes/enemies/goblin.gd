@@ -13,6 +13,21 @@ enum State { IDLE, CHASE, ATTACK, DEAD }
 @export var attack_range := 1.5
 @export var attack_damage := 1
 @export var attack_cooldown := 1.0
+## Leave empty for a normal goblin. Set to one of the VARIANTS keys
+## (shroom, bog, frost, shadow, ember, golden) for a special goblin that drops
+## a rare brewing ingredient.
+@export var variant: StringName = &""
+
+## Special goblins: tougher, glowy, dressed up, and they drop an ingredient.
+const VARIANTS := {
+	&"shroom": {"ingredient": &"glowcap_spore", "skin": Color(0.62, 0.35, 0.55), "glow": Color(1.0, 0.3, 0.8)},
+	&"bog": {"ingredient": &"bog_slime", "skin": Color(0.2, 0.36, 0.12), "glow": Color(0.4, 1.0, 0.2)},
+	&"frost": {"ingredient": &"frost_fang", "skin": Color(0.45, 0.62, 0.75), "glow": Color(0.5, 0.85, 1.0)},
+	&"shadow": {"ingredient": &"shadow_ear", "skin": Color(0.2, 0.13, 0.3), "glow": Color(0.6, 0.3, 1.0)},
+	&"ember": {"ingredient": &"ember_heart", "skin": Color(0.6, 0.25, 0.12), "glow": Color(1.0, 0.45, 0.1)},
+	&"golden": {"ingredient": &"gold_tooth", "skin": Color(0.85, 0.65, 0.2), "glow": Color(1.0, 0.85, 0.3)},
+}
+const PickupScript := preload("res://scenes/items/ingredient_pickup.gd")
 
 var health: int
 var state := State.IDLE
@@ -59,10 +74,132 @@ func _randomize_look() -> void:
 	var skin := skin_mesh.material as StandardMaterial3D
 	var my_skin := skin.duplicate() as StandardMaterial3D
 	my_skin.albedo_color = Color.from_hsv(randf_range(0.2, 0.33), randf_range(0.5, 0.75), randf_range(0.4, 0.55))
+	if VARIANTS.has(variant):
+		my_skin.albedo_color = VARIANTS[variant]["skin"]
+		if variant == &"golden":
+			my_skin.metallic = 0.8
+			my_skin.roughness = 0.3
 	for mesh_instance in _meshes:
 		var primitive := mesh_instance.mesh as PrimitiveMesh
 		if primitive and primitive.material == skin:
 			mesh_instance.set_surface_override_material(0, my_skin)
+	if VARIANTS.has(variant):
+		_dress_up()
+
+
+## Builds the special goblin's outfit and glow out of simple shapes.
+func _dress_up() -> void:
+	var glow: Color = VARIANTS[variant]["glow"]
+	max_health = 6
+	health = max_health
+	helmet.visible = false
+	model.scale = Vector3.ONE * 1.2
+	var light := OmniLight3D.new()
+	light.light_color = glow
+	light.light_energy = 1.4
+	light.omni_range = 3.5
+	light.position = Vector3(0, 1.2, 0)
+	add_child(light)
+	var aura := CPUParticles3D.new()
+	var quad := QuadMesh.new()
+	quad.size = Vector2(0.07, 0.07)
+	quad.material = _glow_material(Color(glow.r * 2.0, glow.g * 2.0, glow.b * 2.0), true)
+	aura.mesh = quad
+	aura.amount = 24
+	aura.lifetime = 1.4
+	aura.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	aura.emission_sphere_radius = 0.6
+	aura.direction = Vector3.UP
+	aura.initial_velocity_min = 0.2
+	aura.initial_velocity_max = 0.6
+	aura.gravity = Vector3(0, 0.3, 0)
+	aura.position = Vector3(0, 0.8, 0)
+	add_child(aura)
+
+	var glowing := _glow_material(glow, false)
+	match variant:
+		&"shroom": # big spotted mushroom cap hat
+			_part(head, _sphere(0.42, 0.34, glowing), Vector3(0, 0.3, 0))
+			var dot := _glow_material(Color(1, 1, 1), false)
+			for i in 6:
+				var a := i * TAU / 6.0
+				_part(head, _sphere(0.05, 0.05, dot), Vector3(cos(a) * 0.26, 0.4, sin(a) * 0.26))
+		&"bog": # lily pad hat with a lil flower + slime drips
+			_part(head, _cylinder(0.36, 0.36, 0.03, _plain_material(Color(0.2, 0.5, 0.15))), Vector3(0, 0.28, 0))
+			_part(head, _sphere(0.07, 0.07, _glow_material(Color(1, 0.6, 0.9), false)), Vector3(0.12, 0.33, 0.05))
+			for i in 4:
+				_part(body, _sphere(0.06, 0.12, glowing), Vector3(randf_range(-0.3, 0.3), randf_range(0.4, 0.8), -0.36))
+		&"frost": # ice crown
+			for i in 6:
+				var a := i * TAU / 6.0
+				_part(head, _cylinder(0.0, 0.05, 0.25, glowing), Vector3(cos(a) * 0.2, 0.38, sin(a) * 0.2))
+		&"shadow": # tall dark hood
+			_part(head, _cylinder(0.02, 0.36, 0.6, _plain_material(Color(0.08, 0.05, 0.12))), Vector3(0, 0.3, 0.04))
+		&"ember": # flame hair
+			for i in 3:
+				var flame := _part(head, _cylinder(0.0, 0.12, 0.4, glowing), Vector3((i - 1) * 0.13, 0.4, 0.0))
+				flame.set_meta("flame", true)
+		&"golden": # crown with a gem
+			var gold := _plain_material(Color(1.0, 0.8, 0.25))
+			gold.metallic = 1.0
+			gold.roughness = 0.25
+			_part(head, _cylinder(0.2, 0.22, 0.12, gold), Vector3(0, 0.33, 0))
+			for i in 5:
+				var a := i * TAU / 5.0
+				_part(head, _cylinder(0.0, 0.04, 0.12, gold), Vector3(cos(a) * 0.19, 0.45, sin(a) * 0.19))
+			_part(head, _sphere(0.04, 0.04, _glow_material(Color(1, 0.2, 0.3), false)), Vector3(0, 0.33, -0.22))
+
+
+func _part(parent: Node3D, mesh: Mesh, offset: Vector3) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = offset
+	parent.add_child(mi)
+	_meshes.append(mi)
+	return mi
+
+
+func _sphere(radius: float, height: float, material: Material) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = radius
+	m.height = height
+	m.radial_segments = 12
+	m.rings = 6
+	m.material = material
+	return m
+
+
+func _cylinder(top: float, bottom: float, height: float, material: Material) -> CylinderMesh:
+	var m := CylinderMesh.new()
+	m.top_radius = top
+	m.bottom_radius = bottom
+	m.height = height
+	m.radial_segments = 8
+	m.rings = 1
+	m.material = material
+	return m
+
+
+func _plain_material(color: Color) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 0.8
+	return m
+
+
+func _glow_material(color: Color, particle: bool) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	if particle:
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
+	else:
+		m.emission_enabled = true
+		m.emission = color
+		m.emission_energy_multiplier = 2.5
+	return m
 
 
 func _physics_process(delta: float) -> void:
@@ -110,6 +247,10 @@ func _physics_process(delta: float) -> void:
 	body.position.y = absf(sin(_waddle_time)) * 0.05 * walking
 	arm_left.rotation.x = _arm_rest_l.x + sin(_waddle_time) * 0.7 * walking
 	head.rotation.x = sin(_waddle_time * 2.0) * 0.06
+	if variant == &"ember":
+		for part in head.get_children():
+			if part.has_meta("flame"):
+				part.scale.y = 1.0 + sin(_waddle_time * 6.0 + part.position.x * 20.0) * 0.25
 	move_and_slide()
 
 
@@ -140,6 +281,8 @@ func take_damage(amount: int, from_position := global_position) -> void:
 	_flash()
 	if health <= 0:
 		_die()
+	else:
+		Sfx.play_at("goblin_hurt", global_position + Vector3(0, 1, 0), -3.0, 0.2)
 
 
 func _flash() -> void:
@@ -157,6 +300,12 @@ func _die() -> void:
 	collision.set_deferred("disabled", true)
 	GameState.bonk_goblin()
 	died.emit(self)
+	Sfx.play_at("goblin_die", global_position + Vector3(0, 1, 0), -2.0, 0.15)
+	if VARIANTS.has(variant):
+		var pickup: Area3D = PickupScript.new()
+		pickup.ingredient = VARIANTS[variant]["ingredient"]
+		pickup.position = global_position + Vector3(0, 0.3, 0)
+		get_tree().current_scene.add_child(pickup)
 	# Goofy death: yeets into the sky spinning and shrinks out of existence.
 	var tween := create_tween().set_parallel()
 	tween.tween_property(model, "position:y", 4.0, 0.7).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_QUAD)
