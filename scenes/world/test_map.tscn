@@ -6,53 +6,157 @@
 [ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://scenes/world/props/spooky_tree.tscn" id="5_tree"]
 [ext_resource type="Script" path="res://scenes/world/boss_gate.gd" id="6_gate"]
+[ext_resource type="Script" path="res://scenes/world/terrain/terrain.gd" id="7_terrain"]
+[ext_resource type="Shader" path="res://shaders/night_sky.gdshader" id="8_sky"]
+[ext_resource type="Script" path="res://scenes/world/secrets/moon_watcher.gd" id="9_moonwatch"]
+[ext_resource type="Script" path="res://scenes/world/secrets/altar_blessing.gd" id="10_altar"]
+[ext_resource type="Script" path="res://scenes/world/secrets/gerald.gd" id="11_gerald"]
 
-[sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
-sky_top_color = Color(0.05, 0.04, 0.09, 1)
-sky_horizon_color = Color(0.22, 0.17, 0.26, 1)
-ground_bottom_color = Color(0.03, 0.03, 0.04, 1)
-ground_horizon_color = Color(0.22, 0.17, 0.26, 1)
+[sub_resource type="ShaderMaterial" id="Sky_mat"]
+shader = ExtResource("8_sky")
 
 [sub_resource type="Sky" id="Sky_main"]
 sky_material = SubResource("Sky_mat")
+process_mode = 2
+radiance_size = 0
 
 [sub_resource type="Environment" id="Env_main"]
 background_mode = 2
 sky = SubResource("Sky_main")
 ambient_light_source = 2
-ambient_light_color = Color(0.45, 0.4, 0.6, 1)
-ambient_light_energy = 0.6
+ambient_light_color = Color(0.35, 0.4, 0.85, 1)
+ambient_light_energy = 0.55
+reflected_light_source = 1
 tonemap_mode = 2
+tonemap_exposure = 1.05
 glow_enabled = true
 glow_intensity = 0.9
-glow_bloom = 0.1
+glow_bloom = 0.06
+glow_hdr_threshold = 0.9
 fog_enabled = true
-fog_light_color = Color(0.2, 0.17, 0.25, 1)
-fog_density = 0.025
-
-[sub_resource type="StandardMaterial3D" id="Mat_ground"]
-albedo_color = Color(0.17, 0.2, 0.12, 1)
-roughness = 1.0
+fog_light_color = Color(0.12, 0.13, 0.38, 1)
+fog_density = 0.009
+fog_aerial_perspective = 0.55
+fog_sky_affect = 0.0
+adjustment_enabled = true
+adjustment_saturation = 1.15
 
 [sub_resource type="StandardMaterial3D" id="Mat_stone"]
-albedo_color = Color(0.36, 0.35, 0.38, 1)
+albedo_color = Color(0.34, 0.34, 0.42, 1)
 roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_dark_stone"]
-albedo_color = Color(0.2, 0.19, 0.22, 1)
+albedo_color = Color(0.18, 0.18, 0.25, 1)
 roughness = 1.0
 
 [sub_resource type="StandardMaterial3D" id="Mat_iron"]
-albedo_color = Color(0.12, 0.1, 0.1, 1)
-metallic = 0.6
+albedo_color = Color(0.12, 0.1, 0.12, 1)
 roughness = 0.6
+metallic = 0.6
 
-[sub_resource type="BoxShape3D" id="Shape_ground"]
-size = Vector3(80, 1, 80)
+[sub_resource type="StandardMaterial3D" id="Mat_window"]
+albedo_color = Color(1, 0.75, 0.3, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(1, 0.65, 0.2, 1)
+emission_energy_multiplier = 3.0
 
-[sub_resource type="BoxMesh" id="Mesh_ground"]
-material = SubResource("Mat_ground")
-size = Vector3(80, 1, 80)
+[sub_resource type="StandardMaterial3D" id="Mat_candle"]
+albedo_color = Color(1, 0.85, 0.5, 1)
+roughness = 0.9
+emission_enabled = true
+emission = Color(1, 0.7, 0.3, 1)
+emission_energy_multiplier = 4.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_gerald_hat"]
+albedo_color = Color(0.2, 0.1, 0.42, 1)
+roughness = 0.9
+
+[sub_resource type="BoxMesh" id="M_window"]
+material = SubResource("Mat_window")
+size = Vector3(0.6, 1.0, 0.2)
+
+[sub_resource type="BoxShape3D" id="Shape_altar"]
+size = Vector3(2.4, 1.2, 1.4)
+
+[sub_resource type="CylinderMesh" id="M_candle"]
+material = SubResource("Mat_candle")
+top_radius = 0.04
+bottom_radius = 0.05
+height = 0.18
+radial_segments = 6
+rings = 1
+
+[sub_resource type="Gradient" id="Fade_gradient"]
+offsets = PackedFloat32Array(0, 0.2, 0.8, 1)
+colors = PackedColorArray(1, 1, 1, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0)
+
+[sub_resource type="GradientTexture1D" id="Fade_texture"]
+gradient = SubResource("Fade_gradient")
+
+[sub_resource type="ParticleProcessMaterial" id="MagicSparkles_process"]
+emission_shape = 3
+emission_box_extents = Vector3(36, 1.8, 36)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.3
+gravity = Vector3(0, 0.04, 0)
+color_ramp = SubResource("Fade_texture")
+scale_min = 0.6
+scale_max = 1.3
+
+[sub_resource type="StandardMaterial3D" id="MagicSparkles_mat"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(1.6, 0.8, 2.6, 1)
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="MagicSparkles_quad"]
+material = SubResource("MagicSparkles_mat")
+size = Vector2(0.05, 0.05)
+
+[sub_resource type="ParticleProcessMaterial" id="Fireflies_process"]
+emission_shape = 3
+emission_box_extents = Vector3(36, 1.2, 36)
+direction = Vector3(0, 1, 0)
+spread = 180.0
+initial_velocity_min = 0.05
+initial_velocity_max = 0.3
+gravity = Vector3(0, 0.04, 0)
+color_ramp = SubResource("Fade_texture")
+scale_min = 0.6
+scale_max = 1.3
+
+[sub_resource type="StandardMaterial3D" id="Fireflies_mat"]
+transparency = 1
+blend_mode = 1
+shading_mode = 0
+vertex_color_use_as_albedo = true
+albedo_color = Color(2.4, 1.8, 0.6, 1)
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="Fireflies_quad"]
+material = SubResource("Fireflies_mat")
+size = Vector2(0.07, 0.07)
+
+[sub_resource type="CylinderMesh" id="M_g_brim"]
+material = SubResource("Mat_gerald_hat")
+top_radius = 0.3
+bottom_radius = 0.32
+height = 0.03
+radial_segments = 12
+rings = 1
+
+[sub_resource type="CylinderMesh" id="M_g_cone"]
+material = SubResource("Mat_gerald_hat")
+top_radius = 0.0
+bottom_radius = 0.17
+height = 0.45
+radial_segments = 10
+rings = 1
 
 [node name="TestMap" type="Node3D"]
 script = ExtResource("1_map")
@@ -61,20 +165,14 @@ script = ExtResource("1_map")
 environment = SubResource("Env_main")
 
 [node name="Moon" type="DirectionalLight3D" parent="."]
-transform = Transform3D(0.94, 0, -0.342, 0.2, 0.811, 0.55, 0.277, -0.585, 0.762, 0, 12, 0)
-light_color = Color(0.75, 0.75, 1, 1)
-light_energy = 0.9
+transform = Transform3D(-0.9417, -0.1515, 0.3003, 0, 0.8928, 0.4504, -0.3363, 0.4242, -0.8408, 0, 20, 0)
+light_color = Color(0.68, 0.76, 1, 1)
+light_energy = 1.15
 shadow_enabled = true
-directional_shadow_max_distance = 40.0
+directional_shadow_max_distance = 45.0
 
-[node name="Ground" type="StaticBody3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
-
-[node name="CollisionShape3D" type="CollisionShape3D" parent="Ground"]
-shape = SubResource("Shape_ground")
-
-[node name="MeshInstance3D" type="MeshInstance3D" parent="Ground"]
-mesh = SubResource("Mesh_ground")
+[node name="Terrain" type="Node3D" parent="."]
+script = ExtResource("7_terrain")
 
 [node name="Walls" type="Node3D" parent="."]
 
@@ -113,14 +211,15 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 4.5, -14)
 use_collision = true
 radius = 3.5
 height = 9.0
-sides = 8
+sides = 10
 material = SubResource("Mat_stone")
 
 [node name="Hollow" type="CSGCylinder3D" parent="RuinedTower"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
 operation = 2
 radius = 2.8
 height = 10.0
-sides = 8
+sides = 10
 
 [node name="Doorway" type="CSGBox3D" parent="RuinedTower"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3, 3.2)
@@ -128,15 +227,25 @@ operation = 2
 size = Vector3(2, 3.5, 2)
 
 [node name="BrokenTop" type="CSGBox3D" parent="RuinedTower"]
-transform = Transform3D(0.921, -0.389, 0, 0.389, 0.921, 0, 0, 0, 1, 3, 5.5, 0)
+transform = Transform3D(0.9211, -0.3894, 0, 0.3894, 0.9211, 0, 0, 0, 1, 3, 5.5, 0)
 operation = 2
 size = Vector3(9, 4, 9)
 
+[node name="TowerWindow" type="MeshInstance3D" parent="."]
+transform = Transform3D(0.7317, 0, -0.6816, 0, 1, 0, 0.6816, 0, 0.7317, -16.6, 4.6, -11.9)
+mesh = SubResource("M_window")
+
 [node name="TowerTorch" type="OmniLight3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 3, -10)
-light_color = Color(1, 0.55, 0.2, 1)
-light_energy = 1.5
-omni_range = 8.0
+light_color = Color(1, 0.6, 0.25, 1)
+light_energy = 1.8
+omni_range = 9.0
+
+[node name="WindowGlow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -17.2, 4.6, -11.2)
+light_color = Color(1, 0.65, 0.25, 1)
+light_energy = 1.0
+omni_range = 5.0
 
 [node name="StoneCircle" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12, 0, -8)
@@ -154,7 +263,7 @@ size = Vector3(1.2, 4, 1.2)
 material = SubResource("Mat_stone")
 
 [node name="Pillar3" type="CSGBox3D" parent="StoneCircle"]
-transform = Transform3D(0.955, -0.296, 0, 0.296, 0.955, 0, 0, 0, 1, 2.9, 1.8, 4.05)
+transform = Transform3D(0.9553, -0.2955, 0, 0.2955, 0.9553, 0, 0, 0, 1, 2.9, 1.8, 4.05)
 use_collision = true
 size = Vector3(1.2, 4, 1.2)
 material = SubResource("Mat_stone")
@@ -179,51 +288,18 @@ material = SubResource("Mat_dark_stone")
 
 [node name="AltarGlow" type="OmniLight3D" parent="StoneCircle"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
-light_color = Color(0.5, 1, 0.4, 1)
-light_energy = 1.2
+light_color = Color(0.5, 1, 0.6, 1)
+light_energy = 1.3
 omni_range = 6.0
 
-[node name="Hill" type="CSGSphere3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -16, -6, 16)
-use_collision = true
-radius = 8.0
-radial_segments = 9
-rings = 5
-material = SubResource("Mat_ground")
+[node name="AltarBlessing" type="Area3D" parent="StoneCircle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("10_altar")
 
-[node name="Rocks" type="Node3D" parent="."]
-
-[node name="Rock1" type="CSGSphere3D" parent="Rocks"]
-transform = Transform3D(1.4, 0, 0, 0, 0.8, 0, 0, 0, 1, 4, 0.3, 4)
-use_collision = true
-radius = 1.0
-radial_segments = 6
-rings = 3
-material = SubResource("Mat_stone")
-
-[node name="Rock2" type="CSGSphere3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1.2, 0, 0, 0, 1.3, -6, 0.4, -2)
-use_collision = true
-radius = 1.2
-radial_segments = 6
-rings = 3
-material = SubResource("Mat_stone")
-
-[node name="Rock3" type="CSGSphere3D" parent="Rocks"]
-transform = Transform3D(2, 0, 0, 0, 1, 0, 0, 0, 1.5, 22, 0.3, 20)
-use_collision = true
-radius = 1.0
-radial_segments = 6
-rings = 3
-material = SubResource("Mat_stone")
-
-[node name="Rock4" type="CSGSphere3D" parent="Rocks"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -25, 0.3, -2)
-use_collision = true
-radius = 1.5
-radial_segments = 6
-rings = 3
-material = SubResource("Mat_stone")
+[node name="CollisionShape3D" type="CollisionShape3D" parent="StoneCircle/AltarBlessing"]
+shape = SubResource("Shape_altar")
 
 [node name="Graveyard" type="Node3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16, 0, 14)
@@ -235,7 +311,7 @@ size = Vector3(0.8, 1.2, 0.25)
 material = SubResource("Mat_stone")
 
 [node name="Tomb2" type="CSGBox3D" parent="Graveyard"]
-transform = Transform3D(0.955, -0.296, 0, 0.296, 0.955, 0, 0, 0, 1, 2, 0.55, 0.3)
+transform = Transform3D(0.9553, -0.2955, 0, 0.2955, 0.9553, 0, 0, 0, 1, 2, 0.55, 0.3)
 use_collision = true
 size = Vector3(0.8, 1.2, 0.25)
 material = SubResource("Mat_stone")
@@ -253,10 +329,36 @@ size = Vector3(0.8, 1.2, 0.25)
 material = SubResource("Mat_stone")
 
 [node name="Tomb5" type="CSGBox3D" parent="Graveyard"]
-transform = Transform3D(1, 0, 0, 0, 0.955, -0.296, 0, 0.296, 0.955, 3, 0.55, 3)
+transform = Transform3D(1, 0, 0, 0, 0.9553, -0.2955, 0, 0.2955, 0.9553, 3, 0.55, 3)
 use_collision = true
 size = Vector3(0.8, 1.2, 0.25)
 material = SubResource("Mat_stone")
+
+[node name="Epitaph" type="Label3D" parent="Graveyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4, 0.75, 0.14)
+pixel_size = 0.003
+modulate = Color(0.75, 0.75, 0.85, 1)
+outline_size = 0
+font_size = 32
+text = "RIP KEVIN\nhe tried"
+
+[node name="Candle0" type="MeshInstance3D" parent="Graveyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 0.09, -0.4)
+mesh = SubResource("M_candle")
+
+[node name="Candle1" type="MeshInstance3D" parent="Graveyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.6, 0.09, -0.2)
+mesh = SubResource("M_candle")
+
+[node name="Candle2" type="MeshInstance3D" parent="Graveyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.6, 0.09, 2.4)
+mesh = SubResource("M_candle")
+
+[node name="CandleGlow" type="OmniLight3D" parent="Graveyard"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.8, 0.6, 0.8)
+light_color = Color(1, 0.7, 0.3, 1)
+light_energy = 1.2
+omni_range = 5.0
 
 [node name="Trees" type="Node3D" parent="."]
 
@@ -319,9 +421,7 @@ material = SubResource("Mat_iron")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.8, 0.3)
 modulate = Color(1, 0.3, 0.2, 1)
 outline_modulate = Color(0, 0, 0, 1)
-text = "SEALED
-beat the Swamp King first
-(he isn't real yet lol)"
+text = "SEALED\nbeat the Swamp King first\n(he isn't real yet lol)"
 font_size = 64
 
 [node name="GateGlow" type="OmniLight3D" parent="BossArch"]
@@ -330,38 +430,83 @@ light_color = Color(1, 0.2, 0.15, 1)
 light_energy = 1.5
 omni_range = 7.0
 
+[node name="MagicSparkles" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+amount = 260
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-40, -5, -40, 80, 14, 80)
+process_material = SubResource("MagicSparkles_process")
+draw_pass_1 = SubResource("MagicSparkles_quad")
+
+[node name="Fireflies" type="GPUParticles3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+amount = 110
+lifetime = 7.0
+preprocess = 7.0
+visibility_aabb = AABB(-40, -5, -40, 80, 14, 80)
+process_material = SubResource("Fireflies_process")
+draw_pass_1 = SubResource("Fireflies_quad")
+
 [node name="Player" parent="." instance=ExtResource("2_player")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.1, 12)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 12)
 
 [node name="Goblins" type="Node3D" parent="."]
 
 [node name="Goblin1" parent="Goblins" instance=ExtResource("3_goblin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 0.1, -4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 1, -4)
 
 [node name="Goblin2" parent="Goblins" instance=ExtResource("3_goblin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 0.1, -8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 1, -8)
 
 [node name="Goblin3" parent="Goblins" instance=ExtResource("3_goblin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0.1, 6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 1, 6)
 
 [node name="Goblin4" parent="Goblins" instance=ExtResource("3_goblin")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 0.1, -2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -12, 1, -2)
 
 [node name="GoblinSpawns" type="Node3D" parent="."]
 
 [node name="Spawn1" type="Marker3D" parent="GoblinSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 0.5, -28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -28, 1, -28)
 
 [node name="Spawn2" type="Marker3D" parent="GoblinSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 0.5, -28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28, 1, -28)
 
 [node name="Spawn3" type="Marker3D" parent="GoblinSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 0.5, 28)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 30, 1, 28)
 
 [node name="Spawn4" type="Marker3D" parent="GoblinSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 0.5, 2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -30, 1, 2)
 
 [node name="Spawn5" type="Marker3D" parent="GoblinSpawns"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 0.5, -10)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14, 1, -9)
+
+[node name="Secrets" type="Node3D" parent="."]
+
+[node name="Gerald" parent="Secrets" instance=ExtResource("3_goblin")]
+transform = Transform3D(0.7071, 0, 0.7071, 0, 1, 0, -0.7071, 0, 0.7071, -17.1, 0, -17.1)
+script = ExtResource("11_gerald")
+
+[node name="SpeechBubble" type="Label3D" parent="Secrets/Gerald"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.9, 0)
+billboard = 1
+modulate = Color(1, 1, 1, 1)
+outline_size = 8
+font_size = 40
+text = "..."
+
+[node name="HatBrim" type="MeshInstance3D" parent="Secrets/Gerald/Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+mesh = SubResource("M_g_brim")
+
+[node name="HatCone" type="MeshInstance3D" parent="Secrets/Gerald/Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 0.9689, -0.2474, 0, 0.2474, 0.9689, 0, 0.43, 0.04)
+mesh = SubResource("M_g_cone")
+
+[node name="MoonWatcher" type="Node" parent="Secrets" node_paths=PackedStringArray("moon", "world_environment")]
+script = ExtResource("9_moonwatch")
+moon = NodePath("../../Moon")
+world_environment = NodePath("../../WorldEnvironment")
 
 [node name="HUD" parent="." instance=ExtResource("4_hud")]

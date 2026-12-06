@@ -11,6 +11,8 @@ extends Node
 signal goblin_bonked(total: int)
 signal flag_changed(flag: StringName, value: bool)
 signal upgrade_changed(upgrade: StringName, value: int)
+## Anything can call GameState.announce("text") to pop a message on screen.
+signal announcement(text: String)
 
 var goblins_bonked := 0
 var flags: Dictionary = {}
@@ -24,6 +26,10 @@ func _ready() -> void:
 func bonk_goblin() -> void:
 	goblins_bonked += 1
 	goblin_bonked.emit(goblins_bonked)
+
+
+func announce(text: String) -> void:
+	announcement.emit(text)
 
 
 func set_flag(flag: StringName, value := true) -> void:

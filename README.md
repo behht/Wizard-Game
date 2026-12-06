@@ -1,9 +1,10 @@
 # Wizard Game 🧙‍♂️🔥
 
-A goofy, dark fantasy, low-poly wizard game made in Godot. Right now it's a first playable
-prototype: you run around a spooky little test map as a wizard and yeet fireballs at goblins.
+A goofy, dark fantasy wizard game made in Godot. Right now it's a playable prototype: you run
+around a moonlit valley as a wizard and yeet fireballs at goblins.
 
-Everything is built from Godot's own shapes (no downloaded art), so it's tiny and light on performance.
+Everything is built from Godot's own shapes and shaders (no downloaded art), so it's tiny and
+light on performance.
 
 ## How to open and run it
 
@@ -34,16 +35,36 @@ Close the game window (or press F8 in the editor) to stop.
 ```
 project.godot            Project settings (Godot opens this)
 scenes/
-  world/test_map.tscn    The test map: ground, ruined tower, stone circle, graveyard, boss gate
+  world/test_map.tscn    The test map: ruined tower, stone circle, graveyard, boss gate
+  world/terrain/         Generates the land: hills, mountains, grass, rocks, mushrooms, flowers, forest
   world/boss_gate.gd     A gate that stays locked until a story flag is set (boss gating!)
   world/props/           Reusable map pieces (spooky tree)
+  world/secrets/         nothing to see here
   player/                The wizard: movement, camera, health, casting
   spells/                The fireball (copy it to make new spells)
   enemies/               The goblin: chase, slap, die funny
   ui/                    HUD: health, goblin counter, crosshair, trash talk
 scripts/autoload/
   game_state.gd          Global progress: story flags, upgrades, goblin count, controls
+  music.gd               Background music player
+shaders/                 The night sky, terrain colors, swaying grass, glowing mushrooms, flowers
+audio/music/             Put your background song here
 ```
+
+## Adding background music 🎵
+
+Drop your song into `audio/music/` and name it `background.ogg` (`.mp3` or `.wav` work too).
+That's it: it plays on loop when the game starts. Change the volume in
+`scripts/autoload/music.gd` (`volume_db`).
+
+## Tweaking the sky and the land
+
+- **Sky**: open `test_map.tscn`, click `WorldEnvironment`, then in the Inspector open
+  Environment → Sky → Sky Material. Every color, the moon size, star brightness, cloud amount
+  and shooting star rate are sliders there. The moon sits wherever the `Moon` light points
+  from, so rotate that node to move it.
+- **Land**: click the `Terrain` node. Change the numbers (grass amount, mountain height, seed...)
+  and press **Regenerate** at the top of the Inspector. Same seed = same world.
 
 Each scene (`.tscn`) has a script (`.gd`) next to it. Double click a `.tscn` in Godot's
 FileSystem panel to open it, click a node, and change numbers in the Inspector on the right.
@@ -67,7 +88,10 @@ they stop getting stuck on walls), sound effects, saving/loading, and the first 
 ## Performance notes
 
 - Uses Godot's **Mobile** renderer, which is lighter than the default and runs fine on desktop.
-- Low-poly shapes, one shadowed light (the moon), fog to hide the far stuff.
+- One shadowed light (the moon), fog to hide the far stuff.
+- Grass, flowers, mushrooms and the forest use MultiMesh (thousands of copies drawn in one go),
+  and grass stops drawing past ~55m.
+- If it runs slow on your PC, click `Terrain` and turn up `grass_spacing` (fewer grass clumps).
 - The map is made of CSG shapes, which are great for blocking out levels. Once the real map
   layout is decided, they can be converted to regular meshes (select a CSG node, then
   **CSG > Bake Mesh Instance**) for better performance.

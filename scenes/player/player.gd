@@ -25,13 +25,23 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
 @onready var model: Node3D = $Model
-@onready var staff_tip: Marker3D = $Model/StaffTip
+@onready var staff_tip: Marker3D = $Model/Body/Staff/StaffTip
+@onready var body: Node3D = $Model/Body
+@onready var arm_left: Node3D = $Model/Body/ArmL
+@onready var arm_right: Node3D = $Model/Body/ArmR
+@onready var cape: Node3D = $Model/Body/Cape
+
+var _anim_time := 0.0
+var _arm_right_rest: Vector3
+var _cape_rest: float
 
 
 func _ready() -> void:
 	health = max_health
 	_spawn_position = global_position
 	spring_arm.add_excluded_object(get_rid())
+	_arm_right_rest = arm_right.rotation
+	_cape_rest = cape.rotation.x
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -70,6 +80,7 @@ func _physics_process(delta: float) -> void:
 		model.rotation.y = lerp_angle(model.rotation.y, atan2(-dir.x, -dir.z), 1.0 - exp(-12.0 * delta))
 
 	move_and_slide()
+	_animate(delta)
 
 	_cooldown_left -= delta
 	if Input.is_action_pressed("cast") and _cooldown_left <= 0.0 \
@@ -80,8 +91,24 @@ func _physics_process(delta: float) -> void:
 		_respawn()
 
 
+## Fake walk cycle made of wiggles: bob, swing the free arm, flap the cape.
+func _animate(delta: float) -> void:
+	var speed := Vector2(velocity.x, velocity.z).length()
+	var moving := clampf(speed / walk_speed, 0.0, 1.6)
+	_anim_time += delta * (2.0 + speed * 1.6)
+	body.position.y = absf(sin(_anim_time)) * 0.06 * moving
+	body.rotation.z = sin(_anim_time) * 0.04 * moving
+	arm_left.rotation.x = sin(_anim_time) * 0.6 * moving
+	var flap := 0.25 * moving + sin(_anim_time * 1.3) * 0.06 * (0.3 + moving)
+	if not is_on_floor():
+		flap += 0.5 # cape flies up when you jump
+	cape.rotation.x = lerpf(cape.rotation.x, _cape_rest - flap, 1.0 - exp(-8.0 * delta))
+	arm_right.rotation = arm_right.rotation.lerp(_arm_right_rest, 1.0 - exp(-10.0 * delta))
+
+
 func _cast_fireball() -> void:
 	_cooldown_left = fireball_cooldown
+	arm_right.rotation.x = _arm_right_rest.x + 0.7 # jab the staff forward
 	# Face where the camera looks so the fireball comes out the front.
 	model.rotation.y = camera_pivot.rotation.y
 	var fireball: Node3D = fireball_scene.instantiate()
