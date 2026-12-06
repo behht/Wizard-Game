@@ -35,11 +35,28 @@ const POTIONS := {
 		"duration": 120.0,
 		"key": "6",
 	},
+	&"witches_brew": {
+		"name": "Witch's Brew",
+		"color": Color(0.6, 0.2, 0.9),
+		"description": "dropped by witches on brooms. every bottle gets you drunker. only water sobers you up.",
+		"duration": 0.0,
+		"key": "7",
+	},
+	&"water": {
+		"name": "Water",
+		"color": Color(0.55, 0.8, 1.0),
+		"description": "plain water. each bottle sobers you up one level.",
+		"duration": 0.0,
+		"key": "8",
+	},
 }
 
-## Each recipe: 2 ingredients + 1 empty bottle.
+## Each recipe: its ingredients + 1 empty bottle. Witch's Brew can't be brewed,
+## only caught from witches.
 const RECIPES := [
 	{"potion": &"weed", "ingredients": [&"glowcap_spore", &"bog_slime"]},
 	{"potion": &"arcane_bolt", "ingredients": [&"frost_fang", &"shadow_ear"]},
 	{"potion": &"moon_hop", "ingredients": [&"ember_heart", &"gold_tooth"]},
+	# Water is just an empty bottle dunked in the cauldron.
+	{"potion": &"water", "ingredients": []},
 ]

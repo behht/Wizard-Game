@@ -1,18 +1,19 @@
 @tool
 extends Node3D
-## Builds the curvy parts of the wizard tower from code: the spiral ramp up
-## the inside wall and the bedroom floor (with a hole where the ramp comes up).
+## Builds the curvy parts of the wizard tower from code: the spiral ramps up
+## the inside wall and the floors (each with a hole where a ramp comes up).
 ## Everything else in the tower is regular nodes you can move around in the editor.
 ##
 ## Angles go around the tower: 0 = the front door, 90 = the tower's right side.
 
 @export var inner_radius := 4.2
-@export var ground_floor_y := 0.6
-@export var upper_floor_y := 5.2
 @export var floor_thickness := 0.3
-## Where the ramp starts and ends (degrees around the tower).
-@export var ramp_start_angle := 40.0
-@export var ramp_end_angle := 295.0
+## Each ramp: (start angle, end angle, start height, end height). Angles are in
+## degrees and can go past 360 for ramps that wrap around more than once.
+@export var ramps: Array[Vector4] = [Vector4(40, 295, 0.6, 5.2)]
+## Each floor: (height, hole start angle, hole end angle). The hole is the
+## gap in the outer ring where a ramp comes up through the floor.
+@export var floors: Array[Vector3] = [Vector3(5.2, 150, 295)]
 @export var ramp_inner_radius := 2.75
 @export var ramp_thickness := 0.25
 @export var wood_material: Material
@@ -47,8 +48,10 @@ func _build() -> void:
 	for child in get_children():
 		if child.has_meta("generated"):
 			child.queue_free()
-	_add_generated("SpiralRamp", _ramp_mesh())
-	_add_generated("UpperFloor", _floor_mesh())
+	for i in ramps.size():
+		_add_generated("SpiralRamp%d" % i, _ramp_mesh(ramps[i]))
+	for i in floors.size():
+		_add_generated("Floor%d" % i, _floor_mesh(floors[i]))
 
 
 func _add_generated(node_name: String, mesh: ArrayMesh) -> void:
@@ -83,14 +86,17 @@ func _quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, outw
 			st.add_vertex(p[i])
 
 
-func _ramp_mesh() -> ArrayMesh:
+func _ramp_mesh(ramp: Vector4) -> ArrayMesh:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	var segments := 64
+	var ramp_start_angle := ramp.x
+	var ramp_end_angle := ramp.y
+	var ground_floor_y := ramp.z
+	var segments := maxi(8, int(absf(ramp.y - ramp.x) / 4.0))
 	var r0 := ramp_inner_radius
 	var r1 := inner_radius - 0.02
-	var rise := upper_floor_y - ground_floor_y
+	var rise := ramp.w - ramp.z
 	for i in segments:
 		var t0 := float(i) / segments
 		var t1 := float(i + 1) / segments
@@ -102,25 +108,34 @@ func _ramp_mesh() -> ArrayMesh:
 		var b1 := maxf(y1 - ramp_thickness, ground_floor_y - 0.05)
 		var mid := _point((a0 + a1) * 0.5, 1.0, 0.0)
 		# top (the part you walk on)
-		_quad(st, _point(a0, r0, y0), _point(a0, r1, y0), _point(a1, r1, y1), _point(a1, r0, y1), Vector3.UP, Vector2(t0 * 8.0, 0), Vector2(t1 * 8.0, 1))
+		var u0 := t0 * segments / 8.0
+		var u1 := t1 * segments / 8.0
+		_quad(st, _point(a0, r0, y0), _point(a0, r1, y0), _point(a1, r1, y1), _point(a1, r0, y1), Vector3.UP, Vector2(u0, 0), Vector2(u1, 1))
 		# underside
-		_quad(st, _point(a0, r0, b0), _point(a0, r1, b0), _point(a1, r1, b1), _point(a1, r0, b1), Vector3.DOWN, Vector2(t0 * 8.0, 0), Vector2(t1 * 8.0, 1))
+		_quad(st, _point(a0, r0, b0), _point(a0, r1, b0), _point(a1, r1, b1), _point(a1, r0, b1), Vector3.DOWN, Vector2(u0, 0), Vector2(u1, 1))
 		# inner edge (facing the middle of the tower)
-		_quad(st, _point(a0, r0, b0), _point(a0, r0, y0), _point(a1, r0, y1), _point(a1, r0, b1), -mid, Vector2(t0 * 8.0, 0), Vector2(t1 * 8.0, 0.1))
+		_quad(st, _point(a0, r0, b0), _point(a0, r0, y0), _point(a1, r0, y1), _point(a1, r0, b1), -mid, Vector2(u0, 0), Vector2(u1, 0.1))
 	st.generate_normals()
 	return st.commit()
 
 
+var _hole := Vector2(150.0, 295.0)
+
+
 func _in_hole(angle_deg: float) -> bool:
-	return angle_deg > 150.0 and angle_deg < ramp_end_angle
+	var a := fposmod(angle_deg, 360.0)
+	var from := fposmod(_hole.x, 360.0)
+	var to := from + (_hole.y - _hole.x)
+	return (a > from and a < to) or (a + 360.0 > from and a + 360.0 < to)
 
 
-func _floor_mesh() -> ArrayMesh:
+func _floor_mesh(floor_def: Vector3) -> ArrayMesh:
+	_hole = Vector2(floor_def.y, floor_def.z)
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	st.set_smooth_group(-1)
-	var top := upper_floor_y
-	var bottom := upper_floor_y - floor_thickness
+	var top := floor_def.x
+	var bottom := floor_def.x - floor_thickness
 	var hole_r := ramp_inner_radius - 0.15
 	var segments := 72
 	for i in segments:

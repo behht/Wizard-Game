@@ -4,7 +4,7 @@ extends CharacterBody3D
 ##   Left click: cast the selected spell (1 = Fireball, 2 = Arcane Bolt once learned)
 ##   Right click: throw an empty bottle
 ##   E: use things (cauldron, bottle crate, hammock)
-##   4 / 5 / 6: drink potions
+##   4 / 5 / 6: drink potions, 7: Witch's Brew, 8: water
 ## Esc frees the mouse, click to grab it again.
 
 signal health_changed(current: int, maximum: int)
@@ -41,8 +41,6 @@ var _knockback := Vector3.ZERO
 var _spawn_position: Vector3
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 var _anim_time := 0.0
-var _arm_right_rest: Vector3
-var _cape_rest: float
 var _huff_timer := 0.0
 var _huff_flip := false
 var _was_on_floor := true
@@ -55,22 +53,17 @@ var _hammock: Node3D # set while lying in the hammock
 @onready var camera_pivot: Node3D = $CameraPivot
 @onready var spring_arm: SpringArm3D = $CameraPivot/SpringArm3D
 @onready var camera: Camera3D = $CameraPivot/SpringArm3D/Camera3D
+## The sculpted wizard model and its animation rig (wizard_rig.gd).
 @onready var model: Node3D = $Model
-@onready var body: Node3D = $Model/Body
-@onready var arm_left: Node3D = $Model/Body/ArmL
-@onready var arm_right: Node3D = $Model/Body/ArmR
-@onready var cape: Node3D = $Model/Body/Cape
-@onready var staff_tip: Marker3D = $Model/Body/Staff/StaffTip
-@onready var crystal: Node3D = $Model/Body/Staff/Crystal
-@onready var crystal_light: OmniLight3D = $Model/Body/Staff/CrystalLight
+@onready var rig = $Model
+var staff_tip: Marker3D
 
 
 func _ready() -> void:
 	health = max_health
 	_spawn_position = global_position
 	spring_arm.add_excluded_object(get_rid())
-	_arm_right_rest = arm_right.rotation
-	_cape_rest = cape.rotation.x
+	staff_tip = rig.staff_tip
 	camera_pivot.rotation.y = deg_to_rad(start_yaw_degrees)
 	model.rotation.y = camera_pivot.rotation.y
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
@@ -107,6 +100,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		_drink(&"arcane_bolt")
 	elif event.is_action_pressed("drink_moon_hop"):
 		_drink(&"moon_hop")
+	elif event.is_action_pressed("drink_witches_brew"):
+		_drink(&"witches_brew")
+	elif event.is_action_pressed("drink_water"):
+		_drink(&"water")
 
 
 func _physics_process(delta: float) -> void:
@@ -131,6 +128,11 @@ func _physics_process(delta: float) -> void:
 	# Movement is relative to where the camera is facing.
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	var dir := (Basis(Vector3.UP, camera_pivot.rotation.y) * Vector3(input.x, 0.0, input.y)).normalized()
+	if GameState.drunk > 0 and dir.length() > 0.1:
+		# Witch's Brew: you can't walk straight
+		var wobble := float(GameState.drunk) / GameState.MAX_DRUNK
+		_anim_time += delta
+		dir = dir.rotated(Vector3.UP, sin(_anim_time * 1.7) * 0.6 * wobble + sin(_anim_time * 4.3) * 0.15 * wobble)
 	var sprinting := Input.is_action_pressed("sprint") and dir.length() > 0.1
 	var speed := sprint_speed if sprinting else walk_speed
 	var blend := 1.0 - exp(-acceleration * delta)
@@ -144,9 +146,11 @@ func _physics_process(delta: float) -> void:
 	elif _charging:
 		model.rotation.y = lerp_angle(model.rotation.y, camera_pivot.rotation.y, 1.0 - exp(-15.0 * delta))
 
+	var fall_speed := -velocity.y
 	move_and_slide()
-	if is_on_floor() and not _was_on_floor and velocity.y > -0.5:
+	if is_on_floor() and not _was_on_floor:
 		Sfx.play("land", -10.0, 0.15)
+		rig.land(clampf(fall_speed / 12.0, 0.15, 1.0))
 	_was_on_floor = is_on_floor()
 	_animate(delta)
 	_sprint_huffs(delta, sprinting and is_on_floor())
@@ -189,10 +193,7 @@ func _handle_casting(delta: float) -> void:
 			bolt_charge = 0.0
 			_charge_sound = Sfx.play("bolt_charge", -8.0, 0.0)
 		bolt_charge = minf(bolt_charge + delta / bolt_charge_time, 1.0)
-		var glow := 1.0 + bolt_charge * 3.0
-		crystal.scale = Vector3.ONE * (1.0 + bolt_charge * 0.4)
-		crystal_light.light_color = Color(0.4, 0.7, 1.0).lerp(Color(0.3, 1.0, 0.5), bolt_charge)
-		crystal_light.light_energy = glow
+		rig.set_crystal(1.0 + bolt_charge * 3.0, Color(0.4, 0.7, 1.0).lerp(Color(0.3, 1.0, 0.5), bolt_charge))
 	elif _charging:
 		_fire_bolt()
 
@@ -200,7 +201,7 @@ func _handle_casting(delta: float) -> void:
 func _cast_fireball() -> void:
 	_cooldown_left = fireball_cooldown
 	_face_camera()
-	arm_right.rotation.x = _arm_right_rest.x + 0.7 # jab the staff forward
+	rig.cast() # jab the staff forward
 	var fireball: Node3D = fireball_scene.instantiate()
 	get_tree().current_scene.add_child(fireball)
 	fireball.global_position = staff_tip.global_position
@@ -213,7 +214,7 @@ func _fire_bolt() -> void:
 	_stop_charging()
 	_cooldown_left = 0.5
 	_face_camera()
-	arm_right.rotation.x = _arm_right_rest.x + 0.9
+	rig.cast()
 	var bolt: Node3D = ArcaneBoltScript.new()
 	bolt.direction = (_get_aim_point() - staff_tip.global_position).normalized()
 	bolt.damage = 1 + int(round(charge * 5.0)) + GameState.get_upgrade(&"fireball_damage")
@@ -229,9 +230,7 @@ func _stop_charging() -> void:
 	if is_instance_valid(_charge_sound):
 		_charge_sound.queue_free()
 	_charge_sound = null
-	crystal.scale = Vector3.ONE
-	crystal_light.light_color = Color(0.4, 0.7, 1.0)
-	crystal_light.light_energy = 1.0
+	rig.set_crystal(1.0, Color(0.4, 0.7, 1.0))
 
 
 func _throw_bottle() -> void:
@@ -239,13 +238,16 @@ func _throw_bottle() -> void:
 		GameState.announce("out of bottles. grab more from the crate in your tower")
 		_bottle_cooldown_left = 1.5
 		return
-	_bottle_cooldown_left = bottle_cooldown
+	_bottle_cooldown_left = maxf(bottle_cooldown, 0.45)
 	_face_camera()
-	arm_left.rotation.x = -1.8 # big overhand throw
+	rig.throw() # big overhand throw, the bottle leaves the hand mid swing
+	await get_tree().create_timer(0.22).timeout
+	if _hammock:
+		return
 	var bottle: RigidBody3D = BottleScript.new()
 	bottle.thrower = self
 	get_tree().current_scene.add_child(bottle)
-	var hand := arm_left.global_position + Vector3(0, 0.3, 0)
+	var hand: Vector3 = rig.throw_hand.global_position
 	bottle.global_position = hand
 	var aim_dir := (_get_aim_point() - hand).normalized()
 	bottle.linear_velocity = aim_dir * 15.0 + Vector3.UP * 4.5 + Vector3(velocity.x, 0, velocity.z) * 0.5
@@ -337,14 +339,17 @@ func enter_hammock(hammock: Node3D, lie_point: Node3D) -> void:
 	_stop_charging()
 	velocity = Vector3.ZERO
 	global_position = lie_point.global_position
-	model.rotation = Vector3(-PI / 2.0, lie_point.global_rotation.y, 0.0)
-	model.position = Vector3(0, 0.28, 0)
+	# lie on his back, head toward the lie point's +Z
+	model.rotation = Vector3(PI / 2.0, lie_point.global_rotation.y, 0.0)
+	model.position = Vector3(0, 0.28, 0) - (Basis.from_euler(model.rotation) * Vector3(0, 0.9, 0))
+	rig.lying = true
 	$CollisionShape3D.disabled = true
 
 
 func _leave_hammock() -> void:
 	var exit_point: Node3D = _hammock.get_node("ExitPoint")
 	_hammock = null
+	rig.lying = false
 	model.rotation = Vector3(0, model.rotation.y, 0)
 	model.position = Vector3.ZERO
 	global_position = exit_point.global_position
@@ -353,7 +358,7 @@ func _leave_hammock() -> void:
 
 func _hammock_physics(delta: float) -> void:
 	_anim_time += delta
-	model.position.y = 0.28 + sin(_anim_time * 1.2) * 0.03 # gentle sway
+	model.position.y = 0.28 + sin(_anim_time * 1.2) * 0.03 - (Basis.from_euler(model.rotation) * Vector3(0, 0.9, 0)).y
 	var input := Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 	if input.length() > 0.5 or Input.is_action_just_pressed("jump"):
 		_leave_hammock()
@@ -361,20 +366,12 @@ func _hammock_physics(delta: float) -> void:
 
 # ------------------------------------------------------------- animation ----
 
-## Fake walk cycle made of wiggles: bob, swing the free arm, flap the cape.
-func _animate(delta: float) -> void:
-	var speed := Vector2(velocity.x, velocity.z).length()
-	var moving := clampf(speed / walk_speed, 0.0, 1.6)
-	_anim_time += delta * (2.0 + speed * 1.6)
-	body.position.y = absf(sin(_anim_time)) * 0.06 * moving
-	body.rotation.z = sin(_anim_time) * 0.04 * moving
-	arm_left.rotation.x = lerpf(arm_left.rotation.x, sin(_anim_time) * 0.6 * moving, 1.0 - exp(-10.0 * delta))
-	var flap := 0.25 * moving + sin(_anim_time * 1.3) * 0.06 * (0.3 + moving)
-	if not is_on_floor():
-		flap += 0.5 # cape flies up when you jump
-	cape.rotation.x = lerpf(cape.rotation.x, _cape_rest - flap, 1.0 - exp(-8.0 * delta))
-	arm_right.rotation = arm_right.rotation.lerp(_arm_right_rest, 1.0 - exp(-10.0 * delta))
-	crystal.rotation.y += delta * 1.5
+## Hands the rig what the wizard is doing; wizard_rig.gd does the animating.
+func _animate(_delta: float) -> void:
+	rig.grounded = is_on_floor()
+	rig.vertical_speed = velocity.y
+	rig.charging = bolt_charge if _charging else 0.0
+	rig.drunk = float(GameState.drunk) / GameState.MAX_DRUNK
 
 
 ## Little out-of-breath huffs while sprinting.
@@ -400,6 +397,7 @@ func take_damage(amount: int, from_position := global_position) -> void:
 	_knockback = push.normalized() * 6.0
 	velocity.y = 3.0
 	Sfx.play("player_hurt", -4.0)
+	rig.hurt()
 	health_changed.emit(health, max_health)
 	if health <= 0:
 		died.emit()

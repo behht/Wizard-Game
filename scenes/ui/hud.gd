@@ -36,7 +36,9 @@ func _ready() -> void:
 	_build_extra_ui()
 	add_child(preload("res://scenes/ui/brewing_menu.gd").new())
 	add_child(preload("res://scenes/ui/geeked_overlay.gd").new())
+	add_child(preload("res://scenes/ui/drunk_overlay.gd").new())
 	GameState.inventory_changed.connect(_refresh_inventory)
+	GameState.drunk_changed.connect(func(_level: int) -> void: _refresh_inventory())
 	GameState.spell_learned.connect(func(_spell): _refresh_spells())
 	_refresh_inventory()
 	popup_label.modulate.a = 0.0
@@ -157,6 +159,8 @@ func _refresh_spells() -> void:
 func _refresh_inventory() -> void:
 	var lines := PackedStringArray()
 	lines.append("Bottles: %d / %d   [RMB] throw" % [GameState.bottles, GameState.MAX_BOTTLES])
+	if GameState.drunk > 0:
+		lines.append("DRUNK %s  (drink water [8])" % "*".repeat(GameState.drunk))
 	for id in Items.POTIONS:
 		var count: int = GameState.potions.get(id, 0)
 		if count > 0:

@@ -1,6 +1,6 @@
 extends CharacterBody3D
 ## This is Gerald. Gerald is on his break. Gerald does not want to fight.
-## Gerald lives in a cage now. Gerald has thoughts about that.
+## Gerald lives in a jail cell in the tower now. Gerald has thoughts about that.
 
 const LINES := [
 	"ow.",
@@ -16,6 +16,7 @@ const CAGE_LINES := [
 	"let me out bro",
 	"i have rights",
 	"this is NOT what i meant by break room",
+	"you moved the whole tower up a mountain and i STILL can't leave?",
 	"can i at least get a snack",
 	"the hammock guy keeps staring at me",
 	"i've been in here since the last update",
@@ -31,6 +32,9 @@ var _hide_at := 0.0
 
 func _ready() -> void:
 	bubble.visible = false
+	# Gerald is a bit pale from being locked up, and he keeps his pot on.
+	$Model.set_skin(Color(0.42, 0.5, 0.3))
+	$Model.show_accessory("pot")
 
 
 func _process(delta: float) -> void:

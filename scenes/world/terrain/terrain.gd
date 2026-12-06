@@ -33,6 +33,16 @@ extends Node3D
 @export var magic_flower_count := 160
 @export var forest_tree_count := 380
 
+@export_group("Wizard tower site")
+## (x, z, radius, height): a flat ledge cut into the mountain for the tower.
+@export var tower_site := Vector4(60, -52, 14, 18)
+## The road down from the tower: points of (x, z, height), top to bottom.
+@export var path_points: Array[Vector3] = [
+	Vector3(52, -43, 18), Vector3(60, -33, 13.5), Vector3(54, -20, 7.5), Vector3(44, -28, 3), Vector3(35, -26, 0)]
+@export var path_width := 3.2
+## Big gnarled hero trees: (x, z, scale).
+@export var gnarled_trees: Array[Vector3] = []
+
 ## Circles (x, z, radius) where no grass/flowers/rocks spawn, like inside the tower.
 @export var keep_clear: Array[Vector3] = [
 	Vector3(-14, -14, 3.8), # ruined tower
@@ -73,6 +83,44 @@ func generate() -> void:
 
 ## Height of the ground at any spot. Other scripts can call this too.
 func height_at(x: float, z: float) -> float:
+	var h := _base_height(x, z)
+	# the road down from the tower
+	var road := _road(x, z)
+	h = lerpf(h, road.y, road.x)
+	# the flat ledge the tower stands on, cut into the mountain
+	var d := Vector2(x - tower_site.x, z - tower_site.y).length()
+	var ledge := 1.0 - smoothstep(tower_site.z, tower_site.z + 9.0, d)
+	h = lerpf(h, tower_site.w, ledge)
+	return h
+
+
+## 0..1 how much of the road is at this spot (for the ground colour, and to
+## keep rocks and trees off it).
+func path_mask(x: float, z: float) -> float:
+	var d := Vector2(x - tower_site.x, z - tower_site.y).length()
+	if d < tower_site.z - 1.0:
+		return 0.0
+	return _road(x, z).x
+
+
+## Returns (blend, height) of the road at this spot.
+func _road(x: float, z: float) -> Vector2:
+	var best := 1e9
+	var best_h := 0.0
+	var p := Vector2(x, z)
+	for i in path_points.size() - 1:
+		var a := Vector2(path_points[i].x, path_points[i].y)
+		var b := Vector2(path_points[i + 1].x, path_points[i + 1].y)
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.001), 0.0, 1.0)
+		var dist := p.distance_to(a + ab * t)
+		if dist < best:
+			best = dist
+			best_h = lerpf(path_points[i].z, path_points[i + 1].z, t)
+	return Vector2(1.0 - smoothstep(path_width * 0.5, path_width * 0.5 + 3.0, best), best_h)
+
+
+func _base_height(x: float, z: float) -> float:
 	var dist := Vector2(x, z).length()
 	var hills := smoothstep(play_radius + 4.0, play_radius + 35.0, dist)
 	# A valley behind the boss gate (north), for where the story goes next.
@@ -95,11 +143,15 @@ func _normal_at(x: float, z: float) -> Vector3:
 		height_at(x, z - e) - height_at(x, z + e)).normalized()
 
 
+func _near_tower(x: float, z: float, extra: float) -> bool:
+	return Vector2(x - tower_site.x, z - tower_site.y).length() < tower_site.z + extra
+
+
 func _is_clear(x: float, z: float) -> bool:
 	for c in keep_clear:
 		if Vector2(x - c.x, z - c.y).length() < c.z:
 			return false
-	return true
+	return path_mask(x, z) < 0.3
 
 
 # ---------------------------------------------------------------- ground ----
@@ -123,6 +175,7 @@ func _build_ground() -> void:
 					var x := ox + i * cell_size
 					var z := oz + j * cell_size
 					st.set_normal(_normal_at(x, z))
+					st.set_color(Color(path_mask(x, z), 0.0, 0.0))
 					st.set_uv(Vector2(x, z) * 0.1)
 					st.add_vertex(Vector3(x, height_at(x, z), z))
 			var row := CHUNK_CELLS + 1
@@ -156,24 +209,38 @@ func _build_ground() -> void:
 
 # ----------------------------------------------------------------- grass ----
 
+## A clump of curved, tapered grass blades. UV.y goes 0 (root) to 1 (tip).
 func _make_grass_mesh() -> ArrayMesh:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 7
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for blade in 8:
+	for blade in 9:
 		var angle := rng.randf() * TAU
-		var base := Vector3(cos(angle), 0.0, sin(angle)) * rng.randf() * 0.18
+		var base := Vector3(cos(angle), 0.0, sin(angle)) * rng.randf() * 0.2
 		var facing := rng.randf() * TAU
-		var side := Vector3(cos(facing), 0.0, sin(facing)) * (0.03 + rng.randf() * 0.02)
-		var height := 0.3 + rng.randf() * 0.4
-		var lean := Vector3(cos(angle), 0.0, sin(angle)) * height * 0.35
-		st.set_uv(Vector2(0.0, 0.0))
-		st.add_vertex(base - side)
-		st.set_uv(Vector2(0.0, 0.0))
-		st.add_vertex(base + side)
-		st.set_uv(Vector2(0.0, 1.0))
-		st.add_vertex(base + lean + Vector3(0.0, height, 0.0))
+		var side := Vector3(cos(facing), 0.0, sin(facing))
+		var width := 0.022 + rng.randf() * 0.018
+		var height := 0.28 + rng.randf() * 0.45
+		var lean_dir := Vector3(cos(angle), 0.0, sin(angle))
+		var lean := 0.2 + rng.randf() * 0.35
+		var segs := 3
+		var prev_l := Vector3.ZERO
+		var prev_r := Vector3.ZERO
+		for k in segs + 1:
+			var t := float(k) / segs
+			# bends over more toward the tip
+			var center := base + lean_dir * height * lean * t * t + Vector3(0.0, height * t, 0.0)
+			var w := width * (1.0 - t * 0.92)
+			var l := center - side * w
+			var r := center + side * w
+			if k > 0:
+				var t0 := float(k - 1) / segs
+				for v in [[prev_l, t0], [prev_r, t0], [r, t], [prev_l, t0], [r, t], [l, t]]:
+					st.set_uv(Vector2(0.0, v[1]))
+					st.add_vertex(v[0])
+			prev_l = l
+			prev_r = r
 	return st.commit()
 
 
@@ -181,13 +248,21 @@ func _scatter_grass() -> void:
 	var material := ShaderMaterial.new()
 	material.shader = preload("res://shaders/grass.gdshader")
 	var mesh := _make_grass_mesh()
-	var chunks := int(ceil(grass_area * 2.0 / GRASS_CHUNK))
+	var areas := [Vector3(0.0, 0.0, grass_area), Vector3(tower_site.x, tower_site.y, tower_site.z + 4.0)]
+	for area in areas:
+		_grass_area(mesh, material, area)
+
+
+## Fills a square (centre x, centre z, half width) with grass chunks.
+func _grass_area(mesh: Mesh, material: Material, area: Vector3) -> void:
+	var half := area.z
+	var chunks := int(ceil(half * 2.0 / GRASS_CHUNK))
 	for cx in chunks:
 		for cz in chunks:
 			var xforms: Array[Transform3D] = []
 			var colors: Array[Color] = []
-			var x0 := -grass_area + cx * GRASS_CHUNK
-			var z0 := -grass_area + cz * GRASS_CHUNK
+			var x0 := area.x - half + cx * GRASS_CHUNK
+			var z0 := area.y - half + cz * GRASS_CHUNK
 			var x := x0
 			while x < x0 + GRASS_CHUNK:
 				var z := z0
@@ -203,7 +278,9 @@ func _scatter_grass() -> void:
 						colors.append(Color(shade, shade * _rng.randf_range(0.95, 1.1), shade))
 					z += grass_spacing
 				x += grass_spacing
-			var mmi := _make_multimesh(mesh, xforms, colors, "Grass_%d_%d" % [cx, cz])
+			if xforms.is_empty():
+				continue
+			var mmi := _make_multimesh(mesh, xforms, colors, "Grass_%d_%d_%d" % [int(area.x), cx, cz])
 			mmi.material_override = material
 			mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			mmi.visibility_range_end = 55.0
@@ -228,63 +305,77 @@ func _make_multimesh(mesh: Mesh, xforms: Array[Transform3D], colors: Array[Color
 
 # ----------------------------------------------------------------- rocks ----
 
-func _make_rock_mesh(rock_seed: int) -> ArrayMesh:
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.5
-	sphere.height = 1.0
-	sphere.radial_segments = 9
-	sphere.rings = 6
-	var arrays := sphere.get_mesh_arrays()
-	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
-	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
-	var lumps := FastNoiseLite.new()
-	lumps.seed = rock_seed
-	lumps.frequency = 1.4
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	st.set_smooth_group(-1) # flat shading = chunky faceted rock look
-	for index in indices:
-		var v := verts[index]
-		var bump := 1.0 + lumps.get_noise_3dv(v * 2.0) * 0.5
-		st.add_vertex(v * bump * Vector3(1.0, 0.7, 1.0))
-	st.generate_normals()
-	return st.commit()
+## Loads the meshes out of one of the sculpted .glb files in res://models/nature.
+func _glb_meshes(path: String) -> Array[Mesh]:
+	var out: Array[Mesh] = []
+	var scene := load(path) as PackedScene
+	if scene == null:
+		push_warning("missing " + path)
+		return out
+	var root := scene.instantiate()
+	for node in root.find_children("*", "MeshInstance3D", true, false):
+		out.append((node as MeshInstance3D).mesh)
+	root.free()
+	return out
 
 
 func _scatter_rocks() -> void:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = Color(0.3, 0.3, 0.38)
-	material.roughness = 1.0
-	var meshes: Array[ArrayMesh] = []
-	for i in 4:
-		meshes.append(_make_rock_mesh(world_seed + 100 + i))
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/rock.gdshader")
+	var meshes := _glb_meshes("res://models/nature/rocks.glb")
+	if meshes.is_empty():
+		return
+	var all_xforms: Array[Transform3D] = []
+	var all_colors: Array[Color] = []
 	var placed := 0
 	var tries := 0
-	while placed < rock_count and tries < rock_count * 10:
+	while placed < rock_count and tries < rock_count * 12:
 		tries += 1
-		var x := _rng.randf_range(-36.0, 36.0)
-		var z := _rng.randf_range(-36.0, 36.0)
-		if not _is_clear(x, z):
+		var x: float
+		var z: float
+		if placed % 3 == 2:
+			# some out on the hills and mountainside, bigger
+			var a := _rng.randf() * TAU
+			var dist := _rng.randf_range(play_radius + 4.0, size * 0.42)
+			x = cos(a) * dist
+			z = sin(a) * dist
+		else:
+			x = _rng.randf_range(-36.0, 36.0)
+			z = _rng.randf_range(-36.0, 36.0)
+		if not _is_clear(x, z) or (placed % 3 == 2 and _near_tower(x, z, 2.0)):
 			continue
 		var s := _rng.randf_range(0.3, 1.0)
-		s = s * s * 2.4 # mostly small rocks, a few chonky ones
-		var rock := MeshInstance3D.new()
-		rock.name = "Rock%d" % placed
-		rock.mesh = meshes[placed % meshes.size()]
-		rock.material_override = material
-		var xf_basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * s)
-		rock.transform = Transform3D(xf_basis, Vector3(x, height_at(x, z) - s * 0.1, z))
-		if s > 0.8:
+		s = s * s * 1.6 + 0.15 # mostly small rocks, a few chonky ones
+		if placed % 3 == 2:
+			s *= 2.2
+		var n := _normal_at(x, z)
+		var up := n.lerp(Vector3.UP, 0.5).normalized()
+		var xf_basis := Basis(Vector3.UP, _rng.randf() * TAU)
+		xf_basis = Basis(Quaternion(Vector3.UP, up)) * xf_basis
+		xf_basis = xf_basis.scaled(Vector3(s, s * _rng.randf_range(0.7, 1.2), s))
+		var pos := Vector3(x, height_at(x, z) - s * 0.12, z)
+		all_xforms.append(Transform3D(xf_basis, pos))
+		all_colors.append(Color.from_hsv(0.7, 0.05, _rng.randf_range(0.85, 1.1)))
+		if s > 0.9:
 			# Big rocks are solid.
 			var body := StaticBody3D.new()
+			body.position = pos + Vector3(0, s * 0.4, 0)
 			var collision := CollisionShape3D.new()
 			var shape := SphereShape3D.new()
-			shape.radius = 0.35
+			shape.radius = s * 0.75
 			collision.shape = shape
 			body.add_child(collision)
-			rock.add_child(body)
-		add_child(rock)
+			add_child(body)
 		placed += 1
+	for k in meshes.size():
+		var xs: Array[Transform3D] = []
+		var cs: Array[Color] = []
+		for i in range(k, all_xforms.size(), meshes.size()):
+			xs.append(all_xforms[i])
+			cs.append(all_colors[i])
+		var mmi := _make_multimesh(meshes[k], xs, cs, "Rocks%d" % k)
+		mmi.material_override = material
+		mmi.visibility_range_end = 140.0
 
 
 # ------------------------------------------------------------- mushrooms ----
@@ -439,41 +530,10 @@ func _flower_field(mesh: Mesh, count: int, palette: Array, glow: float, flower_s
 
 # ---------------------------------------------------------------- forest ----
 
-func _make_pine_mesh() -> ArrayMesh:
-	var bark := StandardMaterial3D.new()
-	bark.albedo_color = Color(0.16, 0.11, 0.09)
-	bark.roughness = 1.0
-	var needles := StandardMaterial3D.new()
-	needles.albedo_color = Color(0.06, 0.13, 0.13)
-	needles.roughness = 1.0
-	var trunk := CylinderMesh.new()
-	trunk.top_radius = 0.15
-	trunk.bottom_radius = 0.22
-	trunk.height = 1.6
-	trunk.radial_segments = 6
-	trunk.rings = 1
-	var mesh := ArrayMesh.new()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, _offset_arrays(trunk.get_mesh_arrays(), Vector3(0, 0.8, 0)))
-	mesh.surface_set_material(0, bark)
-	# Three stacked cones merged into one surface.
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var layers := [[1.3, 2.2, 2.4], [1.0, 1.9, 3.6], [0.65, 1.6, 4.7]]
-	for layer in layers:
-		var cone := CylinderMesh.new()
-		cone.top_radius = 0.0
-		cone.bottom_radius = layer[0]
-		cone.height = layer[1]
-		cone.radial_segments = 7
-		cone.rings = 1
-		st.append_from(cone, 0, Transform3D(Basis(), Vector3(0, layer[2], 0)))
-	var needle_mesh := st.commit()
-	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, needle_mesh.surface_get_arrays(0))
-	mesh.surface_set_material(1, needles)
-	return mesh
-
-
 func _scatter_forest() -> void:
+	var meshes := _glb_meshes("res://models/nature/pines.glb")
+	var tree_material := ShaderMaterial.new()
+	tree_material.shader = preload("res://shaders/tree.gdshader")
 	var xforms: Array[Transform3D] = []
 	var colors: Array[Color] = []
 	var tries := 0
@@ -486,9 +546,54 @@ func _scatter_forest() -> void:
 		var h := height_at(x, z)
 		if h > 34.0 or _normal_at(x, z).y < 0.8:
 			continue # no trees on cliffs or up in the snow
-		var s := _rng.randf_range(1.4, 2.8)
+		if not _is_clear(x, z) or _near_tower(x, z, 3.0):
+			continue
+		var s := _rng.randf_range(1.0, 2.0)
 		var xf_basis := Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3(s, s * _rng.randf_range(0.85, 1.25), s))
 		xforms.append(Transform3D(xf_basis, Vector3(x, h - 0.2, z)))
-		colors.append(Color.WHITE)
-	var mmi := _make_multimesh(_make_pine_mesh(), xforms, colors, "Forest")
-	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		colors.append(Color.from_hsv(_rng.randf_range(0.38, 0.5), 0.3, _rng.randf_range(0.75, 1.15)))
+	if meshes.is_empty():
+		return
+	# split between the pine variants
+	for k in meshes.size():
+		var xs: Array[Transform3D] = []
+		var cs: Array[Color] = []
+		for i in range(k, xforms.size(), meshes.size()):
+			xs.append(xforms[i])
+			cs.append(colors[i])
+		var mmi := _make_multimesh(meshes[k], xs, cs, "Forest%d" % k)
+		mmi.material_override = tree_material
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_place_gnarled_trees(tree_material)
+
+
+## The big twisted hero trees, each one solid.
+func _place_gnarled_trees(material: Material) -> void:
+	var meshes := _glb_meshes("res://models/nature/gnarled_trees.glb")
+	if meshes.is_empty():
+		return
+	for i in gnarled_trees.size():
+		var t := gnarled_trees[i]
+		var body := StaticBody3D.new()
+		body.name = "GnarledTree%d" % i
+		body.transform = Transform3D(Basis(Vector3.UP, _rng.randf() * TAU).scaled(Vector3.ONE * t.z),
+			Vector3(t.x, height_at(t.x, t.y) - 0.2, t.y))
+		add_child(body)
+		var mi := MeshInstance3D.new()
+		mi.mesh = meshes[i % meshes.size()]
+		mi.material_override = material
+		body.add_child(mi)
+		var shape := CylinderShape3D.new()
+		shape.radius = 0.55
+		shape.height = 4.0
+		var collision := CollisionShape3D.new()
+		collision.shape = shape
+		collision.position = Vector3(0, 2.0, 0)
+		body.add_child(collision)
+		# a faint glow from the fungus
+		var glow := OmniLight3D.new()
+		glow.light_color = Color(0.3, 0.85, 1.0)
+		glow.light_energy = 0.6
+		glow.omni_range = 4.0
+		glow.position = Vector3(0.6, 1.8, 0)
+		body.add_child(glow)
