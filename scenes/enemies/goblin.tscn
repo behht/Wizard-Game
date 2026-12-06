@@ -2,73 +2,283 @@
 
 [ext_resource type="Script" path="res://scenes/enemies/goblin.gd" id="1_goblin"]
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_goblin"]
-radius = 0.38
-height = 1.15
+[sub_resource type="CapsuleShape3D" id="Shape_goblin"]
+radius = 0.4
+height = 1.2
 
-[sub_resource type="StandardMaterial3D" id="Mat_goblin_skin"]
-albedo_color = Color(0.36, 0.5, 0.18, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_skin"]
+albedo_color = Color(0.33, 0.5, 0.17, 1)
+roughness = 0.9
+rim_enabled = true
+rim = 0.35
+rim_tint = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_skin_dark"]
+albedo_color = Color(0.21, 0.34, 0.11, 1)
+roughness = 0.9
+rim_enabled = true
+rim = 0.35
+rim_tint = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_belly"]
+albedo_color = Color(0.46, 0.6, 0.26, 1)
 roughness = 0.9
 
-[sub_resource type="StandardMaterial3D" id="Mat_loincloth"]
-albedo_color = Color(0.3, 0.2, 0.12, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_ear_inner"]
+albedo_color = Color(0.7, 0.38, 0.4, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_cloth"]
+albedo_color = Color(0.32, 0.2, 0.13, 1)
 roughness = 1.0
 
-[sub_resource type="StandardMaterial3D" id="Mat_goblin_eyes"]
-albedo_color = Color(1, 0.2, 0.1, 1)
+[sub_resource type="StandardMaterial3D" id="Mat_leather"]
+albedo_color = Color(0.22, 0.13, 0.08, 1)
+roughness = 0.9
+
+[sub_resource type="StandardMaterial3D" id="Mat_bone"]
+albedo_color = Color(0.9, 0.86, 0.72, 1)
+roughness = 0.6
+
+[sub_resource type="StandardMaterial3D" id="Mat_sclera"]
+albedo_color = Color(0.95, 0.9, 0.5, 1)
+roughness = 0.4
+
+[sub_resource type="StandardMaterial3D" id="Mat_pupil"]
+albedo_color = Color(1, 0.15, 0.08, 1)
+roughness = 0.9
 emission_enabled = true
-emission = Color(1, 0.15, 0.05, 1)
+emission = Color(1, 0.1, 0.05, 1)
 emission_energy_multiplier = 3.0
 
-[sub_resource type="SphereMesh" id="Mesh_belly"]
-material = SubResource("Mat_goblin_skin")
-radius = 0.4
-height = 0.7
-radial_segments = 7
-rings = 4
+[sub_resource type="StandardMaterial3D" id="Mat_metal"]
+albedo_color = Color(0.33, 0.33, 0.37, 1)
+roughness = 0.45
+metallic = 0.75
 
-[sub_resource type="CylinderMesh" id="Mesh_loincloth"]
-material = SubResource("Mat_loincloth")
-top_radius = 0.36
-bottom_radius = 0.4
+[sub_resource type="StandardMaterial3D" id="Mat_wood"]
+albedo_color = Color(0.33, 0.21, 0.12, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_mouth"]
+albedo_color = Color(0.08, 0.02, 0.03, 1)
+roughness = 0.9
+
+[sub_resource type="SphereMesh" id="M_foot"]
+material = SubResource("Mat_skin_dark")
+radius = 0.1
 height = 0.2
-radial_segments = 7
+radial_segments = 10
+rings = 6
+
+[sub_resource type="CylinderMesh" id="M_leg"]
+material = SubResource("Mat_skin")
+top_radius = 0.07
+bottom_radius = 0.09
+height = 0.26
+radial_segments = 8
 rings = 1
 
-[sub_resource type="SphereMesh" id="Mesh_head"]
-material = SubResource("Mat_goblin_skin")
-radius = 0.28
+[sub_resource type="SphereMesh" id="M_belly"]
+material = SubResource("Mat_skin")
+radius = 0.42
+height = 0.78
+radial_segments = 16
+rings = 9
+
+[sub_resource type="SphereMesh" id="M_belly_patch"]
+material = SubResource("Mat_belly")
+radius = 0.3
 height = 0.5
-radial_segments = 7
+radial_segments = 14
+rings = 7
+
+[sub_resource type="SphereMesh" id="M_button"]
+material = SubResource("Mat_mouth")
+radius = 0.022
+height = 0.044
+radial_segments = 6
 rings = 4
 
-[sub_resource type="SphereMesh" id="Mesh_ear"]
-material = SubResource("Mat_goblin_skin")
-radius = 0.07
-height = 0.14
-radial_segments = 5
-rings = 3
-
-[sub_resource type="SphereMesh" id="Mesh_nose"]
-material = SubResource("Mat_goblin_skin")
-radius = 0.09
+[sub_resource type="CylinderMesh" id="M_loin"]
+material = SubResource("Mat_cloth")
+top_radius = 0.37
+bottom_radius = 0.41
 height = 0.18
-radial_segments = 5
-rings = 3
+radial_segments = 12
+rings = 1
 
-[sub_resource type="SphereMesh" id="Mesh_eye"]
-material = SubResource("Mat_goblin_eyes")
-radius = 0.045
+[sub_resource type="BoxMesh" id="M_flap"]
+material = SubResource("Mat_cloth")
+size = Vector3(0.22, 0.26, 0.025)
+
+[sub_resource type="TorusMesh" id="M_belt"]
+material = SubResource("Mat_leather")
+inner_radius = 0.36
+outer_radius = 0.425
+rings = 16
+ring_segments = 8
+
+[sub_resource type="SphereMesh" id="M_skull"]
+material = SubResource("Mat_bone")
+radius = 0.055
+height = 0.11
+radial_segments = 8
+rings = 5
+
+[sub_resource type="BoxMesh" id="M_strap"]
+material = SubResource("Mat_leather")
+size = Vector3(0.08, 0.9, 0.03)
+
+[sub_resource type="CylinderMesh" id="M_arm"]
+material = SubResource("Mat_skin")
+top_radius = 0.06
+bottom_radius = 0.075
+height = 0.42
+radial_segments = 8
+rings = 1
+
+[sub_resource type="SphereMesh" id="M_hand"]
+material = SubResource("Mat_skin_dark")
+radius = 0.085
+height = 0.17
+radial_segments = 10
+rings = 6
+
+[sub_resource type="CylinderMesh" id="M_claw"]
+material = SubResource("Mat_bone")
+top_radius = 0.0
+bottom_radius = 0.015
+height = 0.06
+radial_segments = 5
+rings = 1
+
+[sub_resource type="CylinderMesh" id="M_club"]
+material = SubResource("Mat_wood")
+top_radius = 0.1
+bottom_radius = 0.045
+height = 0.65
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="M_nail"]
+material = SubResource("Mat_metal")
+top_radius = 0.0
+bottom_radius = 0.018
 height = 0.09
 radial_segments = 5
-rings = 3
+rings = 1
 
-[sub_resource type="CylinderMesh" id="Mesh_leg"]
-material = SubResource("Mat_goblin_skin")
-top_radius = 0.08
+[sub_resource type="SphereMesh" id="M_skull_head"]
+material = SubResource("Mat_skin")
+radius = 0.3
+height = 0.55
+radial_segments = 16
+rings = 9
+
+[sub_resource type="SphereMesh" id="M_jaw"]
+material = SubResource("Mat_skin")
+radius = 0.22
+height = 0.44
+radial_segments = 14
+rings = 7
+
+[sub_resource type="CylinderMesh" id="M_ear"]
+material = SubResource("Mat_skin")
+top_radius = 0.0
 bottom_radius = 0.1
-height = 0.25
-radial_segments = 5
+height = 0.45
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="M_ear_in"]
+material = SubResource("Mat_ear_inner")
+top_radius = 0.0
+bottom_radius = 0.06
+height = 0.36
+radial_segments = 8
+rings = 1
+
+[sub_resource type="CylinderMesh" id="M_nose"]
+material = SubResource("Mat_skin")
+top_radius = 0.0
+bottom_radius = 0.075
+height = 0.26
+radial_segments = 8
+rings = 1
+
+[sub_resource type="SphereMesh" id="M_eye_big"]
+material = SubResource("Mat_sclera")
+radius = 0.085
+height = 0.17
+radial_segments = 12
+rings = 7
+
+[sub_resource type="SphereMesh" id="M_eye_small"]
+material = SubResource("Mat_sclera")
+radius = 0.065
+height = 0.13
+radial_segments = 12
+rings = 7
+
+[sub_resource type="SphereMesh" id="M_pupil_big"]
+material = SubResource("Mat_pupil")
+radius = 0.035
+height = 0.07
+radial_segments = 8
+rings = 5
+
+[sub_resource type="SphereMesh" id="M_pupil_small"]
+material = SubResource("Mat_pupil")
+radius = 0.03
+height = 0.06
+radial_segments = 8
+rings = 5
+
+[sub_resource type="BoxMesh" id="M_brow"]
+material = SubResource("Mat_skin_dark")
+size = Vector3(0.13, 0.035, 0.05)
+
+[sub_resource type="BoxMesh" id="M_mouth"]
+material = SubResource("Mat_mouth")
+size = Vector3(0.2, 0.035, 0.04)
+
+[sub_resource type="CylinderMesh" id="M_tusk"]
+material = SubResource("Mat_bone")
+top_radius = 0.0
+bottom_radius = 0.025
+height = 0.09
+radial_segments = 6
+rings = 1
+
+[sub_resource type="SphereMesh" id="M_wart"]
+material = SubResource("Mat_skin_dark")
+radius = 0.025
+height = 0.05
+radial_segments = 6
+rings = 4
+
+[sub_resource type="CylinderMesh" id="M_pot"]
+material = SubResource("Mat_metal")
+top_radius = 0.22
+bottom_radius = 0.33
+height = 0.2
+radial_segments = 12
+rings = 1
+
+[sub_resource type="TorusMesh" id="M_rim"]
+material = SubResource("Mat_metal")
+inner_radius = 0.3
+outer_radius = 0.36
+rings = 14
+ring_segments = 6
+
+[sub_resource type="CylinderMesh" id="M_spike"]
+material = SubResource("Mat_metal")
+top_radius = 0.0
+bottom_radius = 0.05
+height = 0.18
+radial_segments = 6
 rings = 1
 
 [node name="Goblin" type="CharacterBody3D" groups=["enemies"]]
@@ -77,47 +287,200 @@ collision_mask = 7
 script = ExtResource("1_goblin")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="."]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.575, 0)
-shape = SubResource("CapsuleShape3D_goblin")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, 0)
+shape = SubResource("Shape_goblin")
 
 [node name="Model" type="Node3D" parent="."]
 
-[node name="LegL" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.16, 0.125, 0)
-mesh = SubResource("Mesh_leg")
+[node name="Body" type="Node3D" parent="Model"]
 
-[node name="LegR" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16, 0.125, 0)
-mesh = SubResource("Mesh_leg")
+[node name="FootL" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1.7, -0.15, 0.05, -0.07)
+mesh = SubResource("M_foot")
 
-[node name="Belly" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.55, 0)
-mesh = SubResource("Mesh_belly")
+[node name="FootR" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.55, 0, 0, 0, 1.7, 0.15, 0.05, -0.07)
+mesh = SubResource("M_foot")
 
-[node name="Loincloth" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, 0)
-mesh = SubResource("Mesh_loincloth")
+[node name="LegL" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.15, 0.18, 0)
+mesh = SubResource("M_leg")
 
-[node name="Head" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, -0.05)
-mesh = SubResource("Mesh_head")
+[node name="LegR" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, 0.18, 0)
+mesh = SubResource("M_leg")
 
-[node name="EarL" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(4, 0, 0, 0, 1, 0, 0, 0, 1, -0.4, 1.06, -0.02)
-mesh = SubResource("Mesh_ear")
+[node name="Belly" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+mesh = SubResource("M_belly")
 
-[node name="EarR" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(4, 0, 0, 0, 1, 0, 0, 0, 1, 0.4, 1.06, -0.02)
-mesh = SubResource("Mesh_ear")
+[node name="BellyPatch" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 0.6, 0, 0.58, -0.22)
+mesh = SubResource("M_belly_patch")
 
-[node name="Nose" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1.6, 0, 0.98, -0.34)
-mesh = SubResource("Mesh_nose")
+[node name="BellyButton" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.58, -0.4)
+mesh = SubResource("M_button")
 
-[node name="EyeL" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.11, 1.08, -0.29)
-mesh = SubResource("Mesh_eye")
+[node name="Loincloth" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.36, 0)
+mesh = SubResource("M_loin")
 
-[node name="EyeR" type="MeshInstance3D" parent="Model"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.11, 1.08, -0.29)
-mesh = SubResource("Mesh_eye")
+[node name="LoinFlap" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.9888, -0.1494, 0, 0.1494, 0.9888, 0, 0.23, -0.39)
+mesh = SubResource("M_flap")
+
+[node name="Belt" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 0.5, 0, 0, 0, 1, 0, 0.46, 0)
+mesh = SubResource("M_belt")
+
+[node name="SkullBuckle" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.46, -0.42)
+mesh = SubResource("M_skull")
+
+[node name="Strap" type="MeshInstance3D" parent="Model/Body"]
+transform = Transform3D(0.7648, -0.6442, 0, 0.6442, 0.7648, 0, 0, 0, 1, 0, 0.74, -0.36)
+mesh = SubResource("M_strap")
+
+[node name="ArmL" type="Node3D" parent="Model/Body"]
+transform = Transform3D(0.9394, 0.3429, 0, -0.3429, 0.9394, 0, 0, 0, 1, -0.38, 0.86, 0)
+
+[node name="UpperArm" type="MeshInstance3D" parent="Model/Body/ArmL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
+mesh = SubResource("M_arm")
+
+[node name="Hand" type="MeshInstance3D" parent="Model/Body/ArmL"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+mesh = SubResource("M_hand")
+
+[node name="Claw0" type="MeshInstance3D" parent="Model/Body/ArmL"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, -0.035, -0.53, -0.03)
+mesh = SubResource("M_claw")
+
+[node name="Claw1" type="MeshInstance3D" parent="Model/Body/ArmL"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0, -0.53, -0.03)
+mesh = SubResource("M_claw")
+
+[node name="Claw2" type="MeshInstance3D" parent="Model/Body/ArmL"]
+transform = Transform3D(1, 0, 0, 0, -1, 0, 0, 0, -1, 0.035, -0.53, -0.03)
+mesh = SubResource("M_claw")
+
+[node name="ArmR" type="Node3D" parent="Model/Body"]
+transform = Transform3D(0.9394, -0.3429, 0, 0.3429, 0.9394, 0, 0, 0, 1, 0.38, 0.86, 0)
+
+[node name="UpperArm" type="MeshInstance3D" parent="Model/Body/ArmR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.21, 0)
+mesh = SubResource("M_arm")
+
+[node name="Hand" type="MeshInstance3D" parent="Model/Body/ArmR"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.44, 0)
+mesh = SubResource("M_hand")
+
+[node name="Club" type="Node3D" parent="Model/Body/ArmR"]
+transform = Transform3D(0.9394, 0.1853, 0.2885, -0.3429, 0.5075, 0.7905, 0, -0.8415, 0.5403, 0, -0.44, 0)
+
+[node name="Shaft" type="MeshInstance3D" parent="Model/Body/ArmR/Club"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.28, 0)
+mesh = SubResource("M_club")
+
+[node name="Nail1" type="MeshInstance3D" parent="Model/Body/ArmR/Club"]
+transform = Transform3D(0, 1, 0, -1, 0, 0, 0, 0, 1, 0.1, 0.48, 0)
+mesh = SubResource("M_nail")
+
+[node name="Nail2" type="MeshInstance3D" parent="Model/Body/ArmR/Club"]
+transform = Transform3D(0, -1, 0, 1, 0, 0, 0, 0, 1, -0.09, 0.42, 0)
+mesh = SubResource("M_nail")
+
+[node name="Nail3" type="MeshInstance3D" parent="Model/Body/ArmR/Club"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 0.52, 0.1)
+mesh = SubResource("M_nail")
+
+[node name="Head" type="Node3D" parent="Model/Body"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.08, 0)
+
+[node name="Skull" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1.1, 0, 0, 0, 0.95, 0, 0, 0, 1, 0, 0, 0)
+mesh = SubResource("M_skull_head")
+
+[node name="Jaw" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1.2, 0, 0, 0, 0.6, 0, 0, 0, 1, 0, -0.13, -0.1)
+mesh = SubResource("M_jaw")
+
+[node name="EarL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.3436, -0.9391, 0, 0.9391, 0.3436, 0, 0, 0, 1, -0.47, 0.107, 0.02)
+mesh = SubResource("M_ear")
+
+[node name="EarR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.3436, 0.9391, 0, -0.9391, 0.3436, 0, 0, 0, 1, 0.47, 0.107, 0.02)
+mesh = SubResource("M_ear")
+
+[node name="EarInnerL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.3436, -0.9391, 0, 0.9391, 0.3436, 0, 0, 0, 1, -0.45, 0.1, -0.025)
+mesh = SubResource("M_ear_in")
+
+[node name="EarInnerR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.3436, 0.9391, 0, -0.9391, 0.3436, 0, 0, 0, 1, 0.45, 0.1, -0.025)
+mesh = SubResource("M_ear_in")
+
+[node name="Nose" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, -0.1979, 0.9802, 0, -0.9802, -0.1979, 0, -0.046, -0.397)
+mesh = SubResource("M_nose")
+
+[node name="EyeL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.07, -0.24)
+mesh = SubResource("M_eye_big")
+
+[node name="EyeR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.08, -0.25)
+mesh = SubResource("M_eye_small")
+
+[node name="PupilL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.12, 0.07, -0.322)
+mesh = SubResource("M_pupil_big")
+
+[node name="PupilR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.12, 0.08, -0.31)
+mesh = SubResource("M_pupil_small")
+
+[node name="BrowL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.9394, 0.3429, 0, -0.3429, 0.9394, 0, 0, 0, 1, -0.12, 0.17, -0.26)
+mesh = SubResource("M_brow")
+
+[node name="BrowR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(0.9394, -0.3429, 0, 0.3429, 0.9394, 0, 0, 0, 1, 0.12, 0.17, -0.26)
+mesh = SubResource("M_brow")
+
+[node name="Mouth" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.13, -0.305)
+mesh = SubResource("M_mouth")
+
+[node name="TuskL" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.08, -0.09, -0.31)
+mesh = SubResource("M_tusk")
+
+[node name="TuskR" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.08, -0.09, -0.31)
+mesh = SubResource("M_tusk")
+
+[node name="Wart1" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.16, 0.15, -0.2)
+mesh = SubResource("M_wart")
+
+[node name="Wart2" type="MeshInstance3D" parent="Model/Body/Head"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.21, -0.02, -0.17)
+mesh = SubResource("M_wart")
+
+[node name="Helmet" type="Node3D" parent="Model/Body/Head"]
+visible = false
+
+[node name="Pot" type="MeshInstance3D" parent="Model/Body/Head/Helmet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.22, 0)
+mesh = SubResource("M_pot")
+
+[node name="Rim" type="MeshInstance3D" parent="Model/Body/Head/Helmet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+mesh = SubResource("M_rim")
+
+[node name="Spike" type="MeshInstance3D" parent="Model/Body/Head/Helmet"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.41, 0)
+mesh = SubResource("M_spike")

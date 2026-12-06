@@ -1,0 +1,8 @@
+Drop your background song in this folder and name it:
+
+    background.ogg   (best)
+    background.mp3   (fine)
+    background.wav   (works, but big file)
+
+It starts playing on loop as soon as the game runs. Change the volume in
+scripts/autoload/music.gd (volume_db).

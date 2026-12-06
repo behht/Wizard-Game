@@ -26,6 +26,7 @@ var _popup_tween: Tween
 func _ready() -> void:
 	popup_label.modulate.a = 0.0
 	GameState.goblin_bonked.connect(_on_goblin_bonked)
+	GameState.announcement.connect(_popup)
 	bonk_label.text = "Goblins bonked: %d" % GameState.goblins_bonked
 	# Wait a frame so the player definitely exists.
 	await get_tree().process_frame
@@ -42,7 +43,7 @@ func _on_health_changed(current: int, maximum: int) -> void:
 
 func _on_goblin_bonked(total: int) -> void:
 	bonk_label.text = "Goblins bonked: %d" % total
-	_popup(KILL_LINES.pick_random())
+	_popup("nice." if total == 69 else KILL_LINES.pick_random())
 
 
 func _popup(text: String) -> void:
