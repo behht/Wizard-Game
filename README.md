@@ -23,12 +23,39 @@ light on performance.
 | --- | --- |
 | W A S D | Move |
 | Mouse | Look around |
-| Left click | Fireball (hold to spam) |
-| Space | Jump |
+| Left click | Cast your spell (Fireball: hold to spam. Arcane Bolt: hold to charge, let go to fire) |
+| Right click | Throw an empty bottle |
+| 1 / 2 | Pick spell: Fireball / Arcane Bolt (once you learn it) |
+| 4 / 5 / 6 | Drink a potion: Weed / Eagle Eye / Moon Hop |
+| E | Use stuff: cauldron, bottle crate, hammock |
+| Space | Jump (jump again mid air with Moon Hop active) |
 | Shift | Sprint |
 | Esc | Free the mouse (click the game to grab it again) |
 
 Close the game window (or press F8 in the editor) to stop.
+
+## How brewing works 🧪
+
+1. You start in your wizard tower. Grab empty bottles from the crate by the door (it never runs out).
+2. Hunt **special goblins**: they glow and dress funny. Each one drops a rare ingredient.
+3. Press **E** at the cauldron and brew. Every potion = 2 ingredients + 1 empty bottle.
+
+| Special goblin | Drops |
+| --- | --- |
+| Shroom Goblin (mushroom hat, pink glow) | Glowcap Spore |
+| Bog Goblin (lily pad hat, slimy) | Bog Slime |
+| Frost Goblin (ice crown) | Frost Fang |
+| Shadow Goblin (dark hood) | Shadow Ear |
+| Ember Goblin (flame hair) | Ember Heart |
+| Golden Goblin (crown, shiny) | Gold Tooth |
+
+| Potion | Recipe | Does |
+| --- | --- | --- |
+| Weed Potion | Glowcap Spore + Bog Slime | you get geeked for a minute |
+| Eagle Eye Elixir | Frost Fang + Shadow Ear | teaches Arcane Bolt: charged sniper shot that bounces off walls twice |
+| Moon Hop Tonic | Ember Heart + Gold Tooth | 2 minutes of a huge double jump |
+
+Recipes, ingredients and potions all live in `scripts/data/items.gd`, so adding a new one is easy.
 
 ## What's in here
 
@@ -36,6 +63,7 @@ Close the game window (or press F8 in the editor) to stop.
 project.godot            Project settings (Godot opens this)
 scenes/
   world/test_map.tscn    The test map: ruined tower, stone circle, graveyard, boss gate
+  world/wizard_tower/    YOUR tower: cauldron, bedroom, spiral ramp, roof, hammock, Gerald's cage
   world/terrain/         Generates the land: hills, mountains, grass, rocks, mushrooms, flowers, forest
   world/boss_gate.gd     A gate that stays locked until a story flag is set (boss gating!)
   world/props/           Reusable map pieces (spooky tree)
@@ -47,8 +75,12 @@ scenes/
 scripts/autoload/
   game_state.gd          Global progress: story flags, upgrades, goblin count, controls
   music.gd               Background music player
+  sfx.gd                 Sound effects player (Sfx.play("name"))
+scripts/data/items.gd    Ingredients, potions and recipes
+scripts/interactable.gd  Base for anything you press E on
 shaders/                 The night sky, terrain colors, swaying grass, glowing mushrooms, flowers
 audio/music/             Put your background song here
+audio/sfx/               Sound effects (swap any .wav to change a sound)
 ```
 
 ## Adding background music 🎵
@@ -56,6 +88,11 @@ audio/music/             Put your background song here
 Drop your song into `audio/music/` and name it `background.ogg` (`.mp3` or `.wav` work too).
 That's it: it plays on loop when the game starts. Change the volume in
 `scripts/autoload/music.gd` (`volume_db`).
+
+## Sound effects 🔊
+
+The sounds in `audio/sfx/` were made with code (no downloads), so they're simple placeholders.
+To swap one, drop in your own `.wav` with the same name (like `fireball_cast.wav`).
 
 ## Tweaking the sky and the land
 

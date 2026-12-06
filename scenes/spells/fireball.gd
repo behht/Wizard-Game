@@ -45,6 +45,7 @@ func _on_body_entered(body: Node3D) -> void:
 func _explode() -> void:
 	_done = true
 	set_deferred("monitoring", false)
+	Sfx.play_at("fireball_hit", global_position, -4.0, 0.2)
 	var tween := create_tween()
 	tween.tween_property(mesh, "scale", Vector3.ONE * 3.0, 0.12)
 	tween.parallel().tween_property(light, "light_energy", 6.0, 0.06)
