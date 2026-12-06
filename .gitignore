@@ -1,0 +1,13 @@
+# Godot 4 cache/import folder (regenerated automatically, never commit it)
+.godot/
+/android/
+
+# Exported game builds
+/builds/
+*.exe
+*.pck
+*.x86_64
+
+# OS junk
+.DS_Store
+Thumbs.db
