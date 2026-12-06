@@ -1,0 +1,35 @@
+[gd_scene format=3]
+
+[sub_resource type="StandardMaterial3D" id="Mat_bark"]
+albedo_color = Color(0.2, 0.14, 0.1, 1)
+roughness = 1.0
+
+[sub_resource type="StandardMaterial3D" id="Mat_needles"]
+albedo_color = Color(0.1, 0.2, 0.17, 1)
+roughness = 1.0
+
+[node name="SpookyTree" type="Node3D"]
+
+[node name="Trunk" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+use_collision = true
+radius = 0.25
+height = 2.0
+sides = 5
+material = SubResource("Mat_bark")
+
+[node name="Leaves" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, 0)
+radius = 1.5
+height = 3.6
+sides = 6
+cone = true
+material = SubResource("Mat_needles")
+
+[node name="LeavesTop" type="CSGCylinder3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5.2, 0)
+radius = 1.0
+height = 2.4
+sides = 6
+cone = true
+material = SubResource("Mat_needles")
